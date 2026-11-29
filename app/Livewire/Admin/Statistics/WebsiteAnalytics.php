@@ -82,7 +82,9 @@ class WebsiteAnalytics extends Component
         $monthKeys = [];
         $monthLabels = [];
         for ($i = $months - 1; $i >= 0; $i--) {
-            $date = now()->subMonths($i);
+            // startOfMonth() avoids Carbon's month overflow on days 29-31,
+            // which would otherwise produce duplicate 'Y-m' keys.
+            $date = now()->startOfMonth()->subMonths($i);
             $monthKeys[] = $date->format('Y-m');
             $monthLabels[] = $date->translatedFormat('M');
         }
@@ -104,7 +106,8 @@ class WebsiteAnalytics extends Component
                 }
             }
 
-            return array_values($counts);
+            // Index by month key so the series always has one entry per label.
+            return array_map(fn ($key) => $counts[$key] ?? 0, $monthKeys);
         };
 
         $articleSeries = $countByMonth(Article::published()->get(['published_at']));

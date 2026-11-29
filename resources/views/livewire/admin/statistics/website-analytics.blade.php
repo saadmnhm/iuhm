@@ -86,7 +86,7 @@
                 <div class="flex items-end gap-2 sm:gap-3 min-w-max h-48">
                     @foreach($monthLabels as $index => $label)
                         @php
-                            $values = [$articleSeries[$index], $newsSeries[$index], $projectSeries[$index]];
+                            $values = [$articleSeries[$index] ?? 0, $newsSeries[$index] ?? 0, $projectSeries[$index] ?? 0];
                             $colors = ['#214f95', '#23803B', '#8b5cf6'];
                             $total = array_sum($values);
                         @endphp
