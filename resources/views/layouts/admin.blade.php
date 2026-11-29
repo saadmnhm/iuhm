@@ -138,6 +138,15 @@
                 });
             });
 
+            @if(session('alert'))
+                Swal.fire({
+                    title: @json(session('alert.title') ?? 'Succès'),
+                    text: @json(session('alert.message') ?? ''),
+                    icon: @json(session('alert.type') ?? 'success'),
+                    confirmButtonColor: '#648454',
+                });
+            @endif
+
             Livewire.hook('request', ({ fail }) => {
                 fail(({ status, preventDefault }) => {
                     if (status === 419) { // CSRF token mismatch / session expired

@@ -189,6 +189,33 @@
 
 @livewireScripts
 
+<script src="//cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // SweetAlert2 alerts driven by the backend:
+    //   • Livewire action:  $this->dispatch('alert', type: 'success', title: 'Mis à jour', message: '...');
+    //   • After a redirect: session()->flash('alert', ['type' => 'success', 'title' => '...', 'message' => '...']);
+    document.addEventListener('livewire:init', () => {
+        const showAlert = (data) => {
+            const payload = Array.isArray(data) ? (data[0] || {}) : (data || {});
+
+            Swal.fire({
+                title: payload.title || 'Succès',
+                text: payload.message || '',
+                icon: payload.type || 'success',
+                confirmButtonColor: '#648454',
+                confirmButtonText: 'OK',
+            });
+        };
+
+        Livewire.on('alert', showAlert);
+
+        @if(session('alert'))
+            showAlert(@json(session('alert')));
+        @endif
+    });
+</script>
+
 <script>
     // Handle Livewire token mismatch and keep active sessions alive
     document.addEventListener('livewire:init', () => {

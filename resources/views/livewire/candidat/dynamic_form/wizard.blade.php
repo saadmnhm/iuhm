@@ -10,20 +10,6 @@
     {{-- Page wrapper: centered card --}}
     <div class="max-w-2xl mx-auto">
 
-        {{-- Flash Messages --}}
-        @if(session()->has('success'))
-        <div class="flex items-center gap-2 rounded-xl px-4 py-3 mb-4 bg-green-50 border border-green-100 text-green-800">
-            <i class="ri-checkbox-circle-fill text-xl"></i>
-            <span>{{ session('success') }}</span>
-        </div>
-        @endif
-        @if(session()->has('error'))
-        <div class="flex items-center gap-2 rounded-xl px-4 py-3 mb-4 bg-red-50 border border-red-100 text-red-700">
-            <i class="ri-error-warning-fill text-xl"></i>
-            <span>{{ session('error') }}</span>
-        </div>
-        @endif
-
         {{-- Draft Banner --}}
         @if($submissionId && !$isReadOnly)
         <div class="flex items-center gap-2 rounded-xl px-4 py-2 mb-4 bg-amber-50 border border-amber-100 text-amber-800 text-sm">

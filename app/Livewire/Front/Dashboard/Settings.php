@@ -164,7 +164,7 @@ class Settings extends Component
         // Refresh the profile image
         $this->profile_image = $this->candidat->fresh()->profile_image;
 
-        session()->flash('profile_success', 'Profile updated successfully!');
+        $this->dispatch('alert', type: 'success', title: 'Mis à jour', message: 'Profil mis à jour avec succès.');
         
         $this->dispatch('profile-updated');
     }
@@ -192,7 +192,7 @@ class Settings extends Component
         $this->new_password = '';
         $this->new_password_confirmation = '';
 
-        session()->flash('password_success', 'Password updated successfully!');
+        $this->dispatch('alert', type: 'success', title: 'Mis à jour', message: 'Mot de passe mis à jour avec succès.');
     }
 
     public function setActiveTab($tab)

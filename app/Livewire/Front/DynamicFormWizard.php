@@ -445,10 +445,10 @@ class DynamicFormWizard extends Component
             }
 
             DB::commit();
-            session()->flash('success', 'Brouillon sauvegardé avec succès.');
+            $this->dispatch('alert', type: 'success', title: 'Brouillon enregistré', message: 'Votre progression a été sauvegardée avec succès.');
         } catch (\Exception $e) {
             DB::rollBack();
-            session()->flash('error', 'Erreur lors de la sauvegarde: ' . $e->getMessage());
+            $this->dispatch('alert', type: 'error', title: 'Erreur', message: 'La sauvegarde a échoué : ' . $e->getMessage());
         }
     }
 
@@ -548,7 +548,7 @@ class DynamicFormWizard extends Component
 
         $this->isReadOnly = true;
         $this->existingSubmission = $submission->fresh();
-        session()->flash('success', 'Formulaire soumis avec succès!');
+        $this->dispatch('alert', type: 'success', title: 'Formulaire soumis', message: 'Votre formulaire a été soumis avec succès.');
     }
 
     protected function getForm(): DynamicForm

@@ -18,18 +18,6 @@
         {{ $tr('Gestion des Projets et des Candidatures', 'إدارة المشاريع والترشيحات') }}
     </h1>
 
-    {{-- FLASH MESSAGES --}}
-    @if(session('success') || session('message'))
-    <div class="rounded-xl p-4 mb-4 flex items-center gap-3 bg-green-50 border border-green-100 text-green-800" role="alert">
-        <i class="ri-checkbox-circle-line text-xl"></i> {{ session('success') ?? session('message') }}
-    </div>
-    @endif
-    @if(session('error'))
-    <div class="rounded-xl p-4 mb-4 flex items-center gap-3 bg-red-50 border border-red-100 text-red-800" role="alert">
-        <i class="ri-error-warning-line text-xl"></i> {{ session('error') }}
-    </div>
-    @endif
-
     {{-- FORMATION REVIEW BANNER --}}
     @if($ProjectsSubmission && $ProjectsSubmission->require_formation_review && !$ProjectsSubmission->formation_review_rating)
     <div class="rounded-xl p-4 mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-amber-50 border border-amber-200">

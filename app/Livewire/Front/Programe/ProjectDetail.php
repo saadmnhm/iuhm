@@ -50,7 +50,11 @@ class ProjectDetail extends Component
 
             $check = $this->eligibilityService->evaluate($candidat, $this->project);
             if (!$check['eligible']) {
-                session()->flash('error', 'Vous ne pouvez pas accéder à ce projet: ' . implode(' ', $check['reasons']));
+                session()->flash('alert', [
+                    'type' => 'error',
+                    'title' => 'Accès refusé',
+                    'message' => 'Vous ne pouvez pas accéder à ce projet : ' . implode(' ', $check['reasons']),
+                ]);
                 return redirect()->route('user.projects.list');
             }
         }
@@ -173,7 +177,7 @@ class ProjectDetail extends Component
     public function startFormulaire($index)
     {
         if ($this->ProjectsSubmission && $this->ProjectsSubmission->require_formation_review && !$this->ProjectsSubmission->formation_review_rating) {
-            session()->flash('error', __('Veuillez remplir l\'avis de formation avant de continuer.'));
+            $this->dispatch('alert', type: 'error', title: 'Action requise', message: __('Veuillez remplir l\'avis de formation avant de continuer.'));
             return;
         }
 
@@ -181,7 +185,7 @@ class ProjectDetail extends Component
             $formulaire = $this->formulaires[$index];
 
             if (!$formulaire['can_start']) {
-                session()->flash('error', $formulaire['lock_reason'] ?: 'Vous devez compléter le formulaire précédent.');
+                $this->dispatch('alert', type: 'error', title: 'Formulaire verrouillé', message: $formulaire['lock_reason'] ?: 'Vous devez compléter le formulaire précédent.');
                 return;
             }
             

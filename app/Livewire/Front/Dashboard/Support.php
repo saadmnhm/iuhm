@@ -47,7 +47,7 @@ class Support extends Component
 
         $this->showCreateModal = false;
         $this->reset(['subject', 'message', 'category', 'priority']);
-        session()->flash('success', 'Ticket créé avec succès! Notre équipe va vous répondre bientôt.');
+        $this->dispatch('alert', type: 'success', title: 'Ticket créé', message: 'Votre ticket a été créé avec succès. Notre équipe va vous répondre bientôt.');
     }
 
     public function render()

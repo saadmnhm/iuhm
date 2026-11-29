@@ -24,18 +24,6 @@
         {{-- ---- HEADER ---- --}}
         <div class="px-5 sm:px-8 py-4 border-b border-gray-100 flex-shrink-0">
 
-            {{-- Flash --}}
-            @if(session()->has('message') || session()->has('success'))
-            <div class="flex items-center gap-2 rounded-lg px-4 py-3 mb-4 bg-green-50 border border-green-100 text-green-800 text-sm">
-                <i class="ri-checkbox-circle-fill"></i><span>{{ session('message') ?? session('success') }}</span>
-            </div>
-            @endif
-            @if(session()->has('error'))
-            <div class="flex items-center gap-2 rounded-lg px-4 py-3 mb-4 bg-red-50 border border-red-100 text-red-700 text-sm">
-                <i class="ri-error-warning-fill"></i><span>{{ session('error') }}</span>
-            </div>
-            @endif
-
             {{-- Title --}}
             <h3 class="font-bold text-center mb-1 text-gray-900" style="font-size: clamp(1.1rem, 2.5vw, 1.45rem);">
                 {{ $displayLabel($form->title, $form->title_ar) }}

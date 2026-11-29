@@ -22,6 +22,15 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::get('/personnel', function () {
+    return redirect()->route('admin.dashboard');
+});
+
+Route::get('/candidat', function () {
+    return redirect()->route('user.dashboard');
+});
+
+
 Route::get('/__editor-harness', \App\Livewire\EditorHarness::class);
 
 // Public Routes (merged from site_iuhm)

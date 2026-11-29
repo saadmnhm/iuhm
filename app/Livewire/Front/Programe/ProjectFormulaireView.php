@@ -71,7 +71,11 @@ class ProjectFormulaireView extends Component
         if ($candidat) {
             $check = $this->eligibilityService->evaluate($candidat, $this->project);
             if (!$check['eligible']) {
-                session()->flash('error', 'Vous ne pouvez pas remplir ce projet: ' . implode(' ', $check['reasons']));
+                session()->flash('alert', [
+                    'type' => 'error',
+                    'title' => 'Accès refusé',
+                    'message' => 'Vous ne pouvez pas remplir ce projet : ' . implode(' ', $check['reasons']),
+                ]);
                 return redirect()->route('user.projects.list');
             }
         }
@@ -141,7 +145,11 @@ class ProjectFormulaireView extends Component
 
         $targetSubmission = $submissionMap->get($target['id']);
         if (!$target['can_start'] && !($targetSubmission && $targetSubmission->isSubmitted())) {
-            session()->flash('error', $target['lock_reason'] ?: 'Vous devez compléter le formulaire précédent.');
+            session()->flash('alert', [
+                'type' => 'error',
+                'title' => 'Formulaire verrouillé',
+                'message' => $target['lock_reason'] ?: 'Vous devez compléter le formulaire précédent.',
+            ]);
             return redirect()->route('user.project.detail', $this->projectId);
         }
 
@@ -563,7 +571,7 @@ class ProjectFormulaireView extends Component
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
-            session()->flash('error', 'Error saving: ' . $e->getMessage());
+            $this->dispatch('alert', type: 'error', title: 'Erreur', message: 'L\'enregistrement a échoué : ' . $e->getMessage());
         }
     }
 
@@ -626,7 +634,11 @@ class ProjectFormulaireView extends Component
         if ($this->isReadOnly) return;
 
         if (!Auth::guard('candidat')->check()) {
-            session()->flash('error', 'You must be logged in to submit.');
+            session()->flash('alert', [
+                'type' => 'error',
+                'title' => 'Session expirée',
+                'message' => 'Vous devez être connecté pour soumettre le formulaire.',
+            ]);
             return redirect()->route('user.login');
         }
 
@@ -669,14 +681,18 @@ class ProjectFormulaireView extends Component
             );
         }
 
-        session()->flash('message', 'Formulaire submitted successfully!');
+        session()->flash('alert', [
+            'type' => 'success',
+            'title' => 'Formulaire soumis',
+            'message' => 'Votre formulaire a été soumis avec succès.',
+        ]);
         return redirect()->route('user.project.detail', $this->projectId);
     }
 
     public function saveProgress()
     {
         $this->saveAsDraft();
-        session()->flash('message', 'Progress saved successfully!');
+        $this->dispatch('alert', type: 'success', title: 'Progression enregistrée', message: 'Votre progression a été sauvegardée avec succès.');
     }
 
     public function render()

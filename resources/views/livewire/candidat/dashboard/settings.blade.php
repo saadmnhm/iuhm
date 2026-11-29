@@ -25,12 +25,6 @@
         <p class="text-sm text-gray-600 mb-0">{{ $tr("Gérez vos informations personnelles et académiques pour optimiser le traitement de votre dossier au sein de l'Association Initiative Urbaine.", 'أدر معلوماتك الشخصية والأكاديمية لتحسين معالجة ملفك داخل جمعية المبادرة الحضرية.') }}</p>
     </div>
 
-    @if (session()->has('profile_success'))
-        <div class="flex items-center gap-2 bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3 mb-4 text-sm">
-            <i class="ri-check-line"></i> {{ session('profile_success') }}
-        </div>
-    @endif
-
     <form wire:submit.prevent="updateProfile">
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
 
@@ -190,12 +184,6 @@
         </div>
         <p class="text-sm text-gray-600 mb-0">{{ $tr("Modifiez votre mot de passe pour sécuriser votre compte. Le mot de passe doit contenir au moins 6 caractères.", 'غيّر كلمة مرورك لتأمين حسابك. يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.') }}</p>
     </div>
-
-    @if (session()->has('password_success'))
-        <div class="flex items-center gap-2 bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3 mb-4 text-sm">
-            <i class="ri-check-line"></i> {{ session('password_success') }}
-        </div>
-    @endif
 
     <form wire:submit.prevent="updatePassword">
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">

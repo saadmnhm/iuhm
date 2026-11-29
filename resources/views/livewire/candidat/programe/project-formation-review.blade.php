@@ -37,13 +37,6 @@
 <div class="min-h-screen bg-gray-50" @if($isArabic) dir="rtl" @endif>
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
-        {{-- SUCCESS --}}
-        @if (session()->has('success'))
-            <div class="mb-6 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-green-800">
-                {{ session('success') }}
-            </div>
-        @endif
-
         {{-- ERRORS --}}
         @if ($errors->any())
             <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-700 text-sm">

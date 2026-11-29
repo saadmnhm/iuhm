@@ -11,16 +11,6 @@
         </button>
     </div>
 
-    <!-- Flash Messages -->
-    @if (session()->has('success'))
-        <div class="flex items-center gap-2 rounded-xl px-4 py-3 mb-4 bg-green-50 border border-green-100 text-green-800" role="alert">
-            {{ session('success') }}
-            <button type="button" class="ml-auto p-1 rounded-lg text-green-400 hover:text-green-600 hover:bg-green-100" wire:click="$dispatch('close-flash')">
-                <i class="ri-close-line text-lg"></i>
-            </button>
-        </div>
-    @endif
-
     <!-- Tickets List -->
     <div class="space-y-4">
         @forelse($tickets as $ticket)

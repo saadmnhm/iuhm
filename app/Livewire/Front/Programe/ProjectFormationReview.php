@@ -68,7 +68,11 @@ class ProjectFormationReview extends Component
             'last_activity' => now(),
         ]);
 
-        session()->flash('success', __('Avis enregistré avec succès.'));
+        session()->flash('alert', [
+            'type' => 'success',
+            'title' => 'Avis enregistré',
+            'message' => __('Avis enregistré avec succès.'),
+        ]);
 
         return redirect()->route('user.project.detail', ['id' => $this->projectId]);
     }
