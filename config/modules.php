@@ -44,7 +44,7 @@ return [
             'icon' => 'ri-file-list-3-line',
         ],
 
-        // ── Programmes & Projects ───────────────────────────────
+        // ── Programmes ─────────────────────────────────────────
         'programe' => [
             'label' => 'Gestion Programmes',
             'icon' => 'ri-trello-fill',
@@ -53,20 +53,25 @@ return [
             'label' => 'Soumissions des Programmes',
             'icon' => 'ri-group-line',
         ],
+
+        // ── Website Projects, CLC & ZETTAT ─────────────────────
         'project' => [
-            'label' => 'Gestion Projets',
+            'label' => 'Gestion du Site - Projets',
             'icon' => 'ri-folder-line',
+            'site' => 'website',
         ],
         'clc' => [
-            'label' => 'Gestion CLC',
+            'label' => 'Gestion du Site - CLC',
             'icon' => 'ri-community-line',
+            'site' => 'website',
         ],
         'zettat' => [
-            'label' => 'Gestion ZETTAT',
+            'label' => 'Gestion du Site - ZETTAT',
             'icon' => 'ri-map-pin-2-line',
+            'site' => 'website',
         ],
 
-        // ── Submissions ─────────────────────────────────────────
+        // ── Submissions & Audit ─────────────────────────────────
         'my_submissions' => [
             'label' => 'Mes Assignations',
             'icon' => 'ri-task-line',
@@ -96,38 +101,46 @@ return [
             'icon' => 'ri-box-line',
         ],
 
-        // ── Website & Media Management ──────────────────────────
+        // ── Website Management ──────────────────────────────────
         'media' => [
-            'label' => 'Gestion Média',
+            'label' => 'Gestion du Site - Média',
             'icon' => 'ri-image-line',
+            'site' => 'website',
         ],
         'article' => [
-            'label' => 'Gestion des Articles',
+            'label' => 'Gestion du Site - Articles',
             'icon' => 'ri-article-line',
+            'site' => 'website',
         ],
         'actualite' => [
-            'label' => 'Gestion des Actualités',
+            'label' => 'Gestion du Site - Actualités',
             'icon' => 'ri-newspaper-line',
+            'site' => 'website',
         ],
         'publication' => [
-            'label' => 'Gestion des Publications',
+            'label' => 'Gestion du Site - Publications',
             'icon' => 'ri-file-text-line',
+            'site' => 'website',
         ],
         'blog' => [
-            'label' => 'Newsletters & Blog',
+            'label' => 'Gestion du Site - Newsletters & Blog',
             'icon' => 'ri-mail-line',
+            'site' => 'website',
         ],
         'contact' => [
-            'label' => 'Gestion des Contacts',
+            'label' => 'Gestion du Site - Contacts',
             'icon' => 'ri-contacts-line',
+            'site' => 'website',
         ],
         'apropos' => [
-            'label' => 'Page À Propos',
+            'label' => 'Gestion du Site - Page À Propos',
             'icon' => 'ri-information-line',
+            'site' => 'website',
         ],
         'statistics' => [
-            'label' => 'Statistiques du Site',
+            'label' => 'Gestion du Site - Statistiques',
             'icon' => 'ri-bar-chart-line',
+            'site' => 'website',
         ],
 
         // ── Communication & Support ─────────────────────────────
@@ -152,3 +165,4 @@ return [
 
     ],
 ];
+

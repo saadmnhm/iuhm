@@ -156,7 +156,7 @@
             </div>
 
             <div class="relative">
-                <div class="overflow-hidden rounded-[2rem] bg-[radial-gradient(circle_at_top_left,#243a69_0%,#08192f_48%,#07111f_100%)] shadow-2xl shadow-slate-400/30">
+                <div class="overflow-hidden rounded-[2rem] bg-[radial-gradient(circle_at_top_left,#ffffff_0%,#ffffff_48%,#ffffff_100%)] shadow-2xl shadow-slate-400/30">
                     <div class="relative min-h-[340px] p-8 sm:min-h-[420px]">
                        <!-- <img src="{{ asset('assets/web_site/images/assa_ct.png') }}" alt="{{ __('ui.home_history_title') }}" class="absolute inset-0 size-full object-cover"> -->
                         <video

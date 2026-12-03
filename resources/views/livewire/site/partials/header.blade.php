@@ -137,6 +137,16 @@
             <div class="flex shrink-0 items-center gap-2 sm:gap-3">
                 @include('livewire.site.partials.language-switcher')
 
+
+            <a
+                href="{{ route('user.dashboard') }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hidden rounded-full bg-[#cd4040] px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#0f2454]/30 transition hover:bg-[#0d1d46] sm:inline-flex"
+            >
+                {{ __('ui.zettat') }}
+            </a>
+
                 <button type="button"
                         class="inline-flex size-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 lg:hidden"
                         x-on:click="open = !open"
