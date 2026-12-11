@@ -38,6 +38,17 @@
                         <i class="ri-settings-5-line mr-1"></i> Paramètres Système
                     </a>
                     @endcanmodule
+                    @canmodule('developer_notes')
+                    @php
+                        $developerNotesUnread = \App\Models\DeveloperNote::unreadCountFor(auth()->user());
+                    @endphp
+                    <a wire:navigate href="{{ route('admin.developer-notes.index') }}" class="flex items-center justify-between gap-3 px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.developer-notes*') ? 'bg-[#DCFCE7] font-medium' : '' }}">
+                        <span><i class="ri-sticky-note-line mr-1"></i> Notes développeur</span>
+                        @if($developerNotesUnread > 0)
+                            <span class="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{{ $developerNotesUnread > 99 ? '99+' : $developerNotesUnread }}</span>
+                        @endif
+                    </a>
+                    @endcanmodule
                     @canmodule('activity_logs')
                     <a wire:navigate href="{{ route('admin.audit.index') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.audit*') ? 'bg-[#DCFCE7] font-medium' : '' }}">
                         <i class="ri-history-line mr-1"></i> Journal d'audit
@@ -341,14 +352,10 @@
 
 
             <div  class="flex justify-between items-center">
-                <!-- <div class="aside-menu ">
-                    <i class="ri-menu-line"></i>
+                <div class="mr-2">
+                    <livewire:admin.notifications.notification-bell />
                 </div>
 
-                <div class="notif">
-                    <i class="ri-notification-4-line"></i>
-                </div> -->
-                
                 <!-- User Dropdown -->
                 <div class="relative" x-data="{ open: false }">
                     <button @click="open = !open" class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-50 transition">

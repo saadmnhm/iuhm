@@ -66,6 +66,23 @@ class RoleSeeder extends Seeder
             );
         }
 
+        // Developer notes are read-only for the default admin role: they receive
+        // the notifications, while publishing stays with developer roles and
+        // super_admin (which bypasses every check).
+        RolePermission::withTrashed()->updateOrCreate(
+            [
+                'role_name' => 'admin',
+                'module_key' => 'developer_notes',
+                'category' => 'notes',
+                'action' => 'view',
+            ],
+            [
+                'scope_type' => null,
+                'scope_value' => null,
+                'deleted_at' => null,
+            ]
+        );
+
         // Clear all cached permissions
         Role::clearPermissionCache();
     }

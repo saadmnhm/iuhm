@@ -19,6 +19,7 @@ class PermissionCatalog
         'delete' => 'Supprimer',
         'validate' => 'Valider',
         'approve' => 'Approuver',
+        'publish' => 'Publier',
         'print' => 'Imprimer',
         'import' => 'Importer',
         'export' => 'Exporter',
@@ -41,7 +42,7 @@ class PermissionCatalog
         'Organisation' => ['rh', 'finance', 'material'],
         'Site Web' => ['project', 'clc', 'zettat', 'media', 'article', 'actualite', 'publication', 'blog', 'contact', 'apropos', 'statistics'],
         'Communication' => ['chat', 'support'],
-        'Audit & Système' => ['history_audit', 'activity_logs', 'dev_tools'],
+        'Audit & Système' => ['history_audit', 'activity_logs', 'dev_tools', 'developer_notes'],
     ];
 
     /** Explicit categories for the main ERP modules; others get a default category. */
@@ -110,6 +111,9 @@ class PermissionCatalog
         ],
         'dev_tools' => [
             'outils' => ['label' => 'Outils développeur', 'actions' => ['view', 'edit']],
+        ],
+        'developer_notes' => [
+            'notes' => ['label' => 'Notes développeur', 'actions' => ['view', 'add', 'edit', 'delete', 'publish']],
         ],
         'statistics' => [
             'statistiques' => ['label' => 'Statistiques du site', 'actions' => ['view', 'export']],
