@@ -122,6 +122,7 @@
                                         </div>
                                     @endforeach
 
+                                    @if(false)
                                     <div class="rounded-xl bg-slate-50 px-4 py-3">
                                         <p class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-400">Restriction avancée (optionnel)</p>
                                         <div class="mt-2 grid gap-2 sm:grid-cols-2">
@@ -137,6 +138,7 @@
                                         @error("scopes.{$moduleKey}.type") <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
                                         <p class="mt-1.5 text-[11px] text-slate-400">S'applique à toutes les actions cochées de ce module.</p>
                                     </div>
+                                    @endif
                                 </div>
                             </div>
                         @endforeach
