@@ -63,9 +63,15 @@
                     {{ $adminCount }}
                 </span>
             </button>
+            <button type="button" wire:click="setTab('audit')"
+                class="whitespace-nowrap border-b-2 px-6 py-4 text-[18px] font-bold text-[#172554] transition
+                    {{ $tab === 'audit' ? 'border-green-600' : 'border-transparent hover:text-gray-700' }}">
+                <i class="ri-history-line mr-1"></i> Logs d'audit
+            </button>
         </div>
     </div>
 
+    @if($tab !== 'audit')
     {{-- Filters --}}
     <div class="mb-6 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
         <div class="relative min-w-[220px] flex-1">
@@ -248,6 +254,11 @@
             <div>{{ $tickets->links() }}</div>
         </div>
     </div>
+    @else
+        <div class="rounded-[22px] border border-gray-200 bg-white p-6 shadow-sm">
+            <livewire:admin.audit.module-audit-logs module="support" />
+        </div>
+    @endif
 
     {{-- Ticket detail modal --}}
     @if ($showTicketModal && $selectedTicket)

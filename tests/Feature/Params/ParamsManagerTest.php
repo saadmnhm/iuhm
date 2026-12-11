@@ -4,6 +4,7 @@ namespace Tests\Feature\Params;
 
 use App\Livewire\Admin\Settings\ParamsManager;
 use App\Models\Role;
+use App\Models\RolePermission;
 use App\Models\User;
 use App\Support\Params;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,6 +17,7 @@ class ParamsManagerTest extends TestCase
     use RefreshDatabase;
 
     private string $originalGeneralFile;
+
     private mixed $originalValue;
 
     protected function setUp(): void
@@ -42,7 +44,7 @@ class ParamsManagerTest extends TestCase
         ]);
 
         foreach ($permissions as [$module, $category, $action]) {
-            \App\Models\RolePermission::create([
+            RolePermission::create([
                 'role_name' => $roleName,
                 'module_key' => $module,
                 'category' => $category,
@@ -60,6 +62,7 @@ class ParamsManagerTest extends TestCase
             'is_active' => true,
         ]);
         $user->syncRoleNames([$roleName]);
+
         return $user;
     }
 
@@ -73,7 +76,7 @@ class ParamsManagerTest extends TestCase
         $this->get(route('admin.params.index'))->assertForbidden();
     }
 
-    public function test_super_admin_can_open_params_page_and_save_a_value(): void
+    public function test_params_page_only_exposes_boolean_flags(): void
     {
         $admin = $this->makeUserWithRole('super_admin', true, []);
         $admin->syncRoleNames(['super_admin']);
@@ -82,25 +85,21 @@ class ParamsManagerTest extends TestCase
         $component = Livewire::test(ParamsManager::class);
         $component->assertSee('Paramètres système');
 
-        $index = collect($component->get('entries'))
-            ->search(fn ($entry) => $entry['key'] === 'general.pagination.default');
+        $entries = collect($component->get('entries'));
+
+        // Every rendered parameter is a boolean activation flag.
+        $this->assertTrue($entries->isNotEmpty());
+        $this->assertTrue($entries->every(fn ($entry) => $entry['type'] === 'boolean'));
+
+        // Operational values are intentionally not editable on this page.
+        $this->assertFalse($entries->contains(fn ($entry) => $entry['key'] === 'general.pagination.default'));
+        $this->assertFalse($entries->contains(fn ($entry) => $entry['key'] === 'finance.references.revenue_prefix'));
+        $this->assertFalse($entries->contains(fn ($entry) => $entry['key'] === 'general.localisation.default_locale'));
+
+        // The activate / deactivate radio values are exposed.
+        $index = $entries->search(fn ($entry) => $entry['key'] === 'general.audit.enabled');
         $this->assertNotFalse($index);
-
-        $component
-            ->set("entries.{$index}.value", 33)
-            ->call('save')
-            ->assertSet('successMsg', fn ($value) => is_string($value) && str_contains($value, 'enregistrés'));
-
-        // The PHP config file was rewritten with the new value (safe var_export).
-        $data = require config_path('params/general.php');
-        $this->assertSame(33, $data['categories']['pagination']['parameters']['default']['value']);
-        $this->assertSame(33, Params::int('general.pagination.default', 15));
-
-        // And the change is traced in the centralized audit log.
-        $this->assertDatabaseHas('audit_logs', [
-            'module' => 'system_params',
-            'action' => 'update',
-        ]);
+        $this->assertSame('1', $component->get("entries.{$index}.value"));
     }
 
     public function test_boolean_param_can_be_toggled_with_radio_value(): void

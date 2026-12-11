@@ -138,5 +138,7 @@
             </form>
         </div>
     </div>
+
+    @include('livewire.admin.partials.module-audit-panel', ['module' => 'addresses'])
 </div>
 

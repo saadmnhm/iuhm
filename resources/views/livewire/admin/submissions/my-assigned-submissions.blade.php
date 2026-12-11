@@ -119,4 +119,6 @@
 
 
     <div class="mt-6">{{ $items->links() }}</div>
+
+    @include('livewire.admin.partials.module-audit-panel', ['module' => 'programmes'])
 </div>

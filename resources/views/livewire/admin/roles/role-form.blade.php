@@ -1,5 +1,5 @@
 <div class="px-4 pb-28 pt-6 sm:px-6">
-    <div class="mx-auto max-w-6xl">
+    <div class="w-full">
         <a href="{{ route('admin.roles.index') }}" wire:navigate class="inline-flex items-center gap-2 text-sm font-semibold text-[#0f1d57] hover:underline">
             <i class="ri-arrow-left-line"></i> Retour aux rôles
         </a>
@@ -159,7 +159,7 @@
 
     {{-- Barre d'actions --}}
     <div class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 backdrop-blur">
-        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <p class="text-xs text-slate-500">Les permissions sont actives immédiatement après l'enregistrement. <strong class="text-[#0f1d57]">{{ count($selected) }}</strong> sélectionnée(s).</p>
             <div class="flex gap-2">
                 <a href="{{ route('admin.roles.index') }}" wire:navigate class="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Annuler</a>

@@ -5,8 +5,9 @@
                 <p class="text-[11px] font-extrabold uppercase tracking-[0.28em] text-emerald-700">Console</p>
                 <h2 class="mt-2 text-3xl font-black tracking-tight text-slate-900">Paramètres système</h2>
                 <p class="mt-2 text-sm leading-6 text-slate-600">
-                    Valeurs de configuration centralisées par module, stockées dans <code>config/params/*.php</code> (jamais en base, jamais de code arbitraire).
-                    Chaque modification est validée, sauvegardée puis appliquée immédiatement (cache invalidé). Les paramètres « Association » (en-têtes d'impression) restent sur leur page dédiée.
+                    Activez ou désactivez les options du système. Chaque bascule est validée, sauvegardée puis appliquée immédiatement (cache invalidé).
+                    Les valeurs opérationnelles (pagination, limites d'envoi, API…) restent gérées dans <code>config/params/*.php</code>.
+                    Les paramètres « Association » (en-têtes d'impression) restent sur leur page dédiée.
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -88,41 +89,24 @@
                                         </div>
 
                                         <div class="mt-3 max-w-xl">
-                                            @if($entry['type'] === 'boolean')
-                                                {{-- Activation radio buttons Oui / Non --}}
-                                                <div class="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="{{ $entry['label'] }}">
-                                                    <label class="cursor-pointer">
-                                                        <input type="radio" wire:model.live="entries.{{ $entry['idx'] }}.value" value="1" class="peer sr-only" @disabled(!$canEdit)>
-                                                        <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-500 transition-all duration-200 hover:border-emerald-300 peer-checked:border-emerald-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:shadow-[0_6px_16px_rgba(5,150,105,0.35)]">
-                                                            <i class="ri-checkbox-circle-line text-base"></i> Oui — Activer
-                                                        </span>
-                                                    </label>
-                                                    <label class="cursor-pointer">
-                                                        <input type="radio" wire:model.live="entries.{{ $entry['idx'] }}.value" value="0" class="peer sr-only" @disabled(!$canEdit)>
-                                                        <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-500 transition-all duration-200 hover:border-rose-300 peer-checked:border-rose-500 peer-checked:bg-rose-500 peer-checked:text-white peer-checked:shadow-[0_6px_16px_rgba(244,63,94,0.35)]">
-                                                            <i class="ri-indeterminate-circle-line text-base"></i> Non — Désactiver
-                                                        </span>
-                                                    </label>
-                                                    <span class="text-xs font-semibold {{ (string) $entry['value'] === '1' ? 'text-emerald-600' : 'text-rose-500' }}">
-                                                        {{ (string) $entry['value'] === '1' ? 'Paramètre activé' : 'Paramètre désactivé' }}
+                                            {{-- Activation radio buttons Oui / Non --}}
+                                            <div class="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="{{ $entry['label'] }}">
+                                                <label class="cursor-pointer">
+                                                    <input type="radio" wire:model.live="entries.{{ $entry['idx'] }}.value" value="1" class="peer sr-only" @disabled(!$canEdit)>
+                                                    <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-500 transition-all duration-200 hover:border-emerald-300 peer-checked:border-emerald-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:shadow-[0_6px_16px_rgba(5,150,105,0.35)]">
+                                                        <i class="ri-checkbox-circle-line text-base"></i> Oui — Activer
                                                     </span>
-                                                </div>
-                                            @elseif($entry['type'] === 'select')
-                                                <select wire:model="entries.{{ $entry['idx'] }}.value" @disabled(!$canEdit) class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#0f1d57]">
-                                                    @foreach($entry['options'] as $optionValue => $optionLabel)<option value="{{ $optionValue }}">{{ $optionLabel }}</option>@endforeach
-                                                </select>
-                                            @elseif($entry['type'] === 'integer' || $entry['type'] === 'decimal')
-                                                <input type="number" wire:model="entries.{{ $entry['idx'] }}.value" step="{{ $entry['type'] === 'decimal' ? '0.01' : '1' }}" @disabled(!$canEdit) class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#0f1d57]">
-                                            @elseif($entry['type'] === 'date')
-                                                <input type="date" wire:model="entries.{{ $entry['idx'] }}.value" @disabled(!$canEdit) class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#0f1d57]">
-                                            @elseif($entry['type'] === 'time')
-                                                <input type="time" wire:model="entries.{{ $entry['idx'] }}.value" @disabled(!$canEdit) class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#0f1d57]">
-                                            @elseif($entry['type'] === 'array' || $entry['type'] === 'json')
-                                                <textarea wire:model="entries.{{ $entry['idx'] }}.value" rows="3" @disabled(!$canEdit) class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-mono text-xs outline-none focus:border-[#0f1d57]" placeholder='["valeur1", "valeur2"]'></textarea>
-                                                <p class="mt-1 text-[11px] text-slate-400">Format JSON (liste ou objet).</p>
-                                            @else
-                                                <input type="text" wire:model="entries.{{ $entry['idx'] }}.value" @disabled(!$canEdit) class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#0f1d57]">
-                                            @endif
+                                                </label>
+                                                <label class="cursor-pointer">
+                                                    <input type="radio" wire:model.live="entries.{{ $entry['idx'] }}.value" value="0" class="peer sr-only" @disabled(!$canEdit)>
+                                                    <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-500 transition-all duration-200 hover:border-rose-300 peer-checked:border-rose-500 peer-checked:bg-rose-500 peer-checked:text-white peer-checked:shadow-[0_6px_16px_rgba(244,63,94,0.35)]">
+                                                        <i class="ri-indeterminate-circle-line text-base"></i> Non — Désactiver
+                                                    </span>
+                                                </label>
+                                                <span class="text-xs font-semibold {{ (string) $entry['value'] === '1' ? 'text-emerald-600' : 'text-rose-500' }}">
+                                                    {{ (string) $entry['value'] === '1' ? 'Paramètre activé' : 'Paramètre désactivé' }}
+                                                </span>
+                                            </div>
                                             @error("entries.{$entry['idx']}.value") <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
                                         </div>
                                     </div>
@@ -136,12 +120,7 @@
             <div class="mt-6 rounded-[22px] border border-dashed border-slate-300 bg-white px-6 py-16 text-center text-sm text-slate-500">Aucun paramètre ne correspond à la recherche.</div>
         @endforelse
 
-        <section class="mt-6 rounded-[22px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]">
-            <h3 class="text-sm font-extrabold uppercase tracking-[0.16em] text-[#0f1d57]">Modifications récentes des paramètres</h3>
-            <div class="mt-3">
-                <livewire:admin.audit.module-audit-history module="system_params" :limit="8" />
-            </div>
-        </section>
+        @include('livewire.admin.partials.module-audit-panel', ['module' => 'system_params'])
     </div>
 
     @if($canEdit)

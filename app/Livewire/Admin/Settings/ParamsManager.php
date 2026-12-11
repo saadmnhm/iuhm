@@ -43,6 +43,13 @@ class ParamsManager extends Component
     {
         $this->entries = [];
         foreach (app(ParameterService::class)->definitions() as $key => $definition) {
+            // The params page only exposes activation flags. Operational values
+            // (pagination, uploads, API limits…) remain editable through the
+            // PHP files / JSON import and are intentionally not rendered here.
+            if (($definition['type'] ?? null) !== 'boolean') {
+                continue;
+            }
+
             $current = app(ParameterService::class)->get($key);
             $this->entries[] = [
                 'key' => $key,
@@ -64,8 +71,6 @@ class ParamsManager extends Component
     protected function toInput(string $type, mixed $value): mixed
     {
         return match ($type) {
-            'array', 'json' => json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
-            // Radio-friendly representation for boolean (activate/deactivate) params.
             'boolean' => filter_var($value, FILTER_VALIDATE_BOOLEAN) ? '1' : '0',
             default => $value,
         };
@@ -76,9 +81,6 @@ class ParamsManager extends Component
         $value = $entry['value'];
 
         return match ($entry['type']) {
-            'array', 'json' => is_string($value) ? json_decode($value, true) : $value,
-            'integer' => is_numeric($value) ? (int) $value : $value,
-            'decimal' => is_numeric($value) ? (float) $value : $value,
             'boolean' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
             default => is_string($value) ? trim($value) : $value,
         };

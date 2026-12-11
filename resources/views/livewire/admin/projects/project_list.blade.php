@@ -156,10 +156,9 @@
         </div>
     </div>
 
-    {{-- Logs tab placeholder --}}
-    <div x-show="tab==='logs'" class="bg-white rounded-xl border border-gray-200 p-10 text-center">
-        <i class="ri-history-line text-5xl text-gray-300 block mb-3"></i>
-        <p class="text-gray-400 text-sm">Les logs d'audit seront affichés ici.</p>
+    {{-- Logs tab --}}
+    <div x-show="tab==='logs'" x-cloak class="bg-white rounded-xl border border-gray-200 p-6">
+        <livewire:admin.audit.module-audit-logs module="programe" />
     </div>
 
     {{-- Delete Modal --}}
