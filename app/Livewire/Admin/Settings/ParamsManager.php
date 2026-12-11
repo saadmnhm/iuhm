@@ -65,7 +65,8 @@ class ParamsManager extends Component
     {
         return match ($type) {
             'array', 'json' => json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
-            'boolean' => (bool) $value,
+            // Radio-friendly representation for boolean (activate/deactivate) params.
+            'boolean' => filter_var($value, FILTER_VALIDATE_BOOLEAN) ? '1' : '0',
             default => $value,
         };
     }
@@ -78,7 +79,7 @@ class ParamsManager extends Component
             'array', 'json' => is_string($value) ? json_decode($value, true) : $value,
             'integer' => is_numeric($value) ? (int) $value : $value,
             'decimal' => is_numeric($value) ? (float) $value : $value,
-            'boolean' => (bool) $value,
+            'boolean' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
             default => is_string($value) ? trim($value) : $value,
         };
     }

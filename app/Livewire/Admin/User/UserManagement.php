@@ -23,6 +23,11 @@ class UserManagement extends Component
     public string $adminRoleFilter = 'all';
     public string $candidatSearch = '';
     public string $candidatStatusFilter = 'all';
+    // Audit logs tab (users module only)
+    public string $logsSearch = '';
+    public string $logsActionFilter = 'all';
+    public string $logsDateFrom = '';
+    public string $logsDateTo = '';
     public $showDeleteModal = false;
     
     public $userTypeCreate = 'admin'; // 'admin' or 'candidat'
@@ -180,6 +185,68 @@ class UserManagement extends Component
         public function updatingCandidatStatusFilter(): void
         {
             $this->resetPage('candidatsPage');
+        }
+
+        public function updatingLogsSearch(): void
+        {
+            $this->resetPage('logsPage');
+        }
+
+        public function updatingLogsActionFilter(): void
+        {
+            $this->resetPage('logsPage');
+        }
+
+        public function updatingLogsDateFrom(): void
+        {
+            $this->resetPage('logsPage');
+        }
+
+        public function updatingLogsDateTo(): void
+        {
+            $this->resetPage('logsPage');
+        }
+
+        /**
+         * Audit logs scoped to the users module (centralized audit_logs,
+         * falling back to the legacy admin_activity_logs table).
+         */
+        private function usersAuditLogsQuery()
+        {
+            if (\App\Models\AuditLog::available()) {
+                $query = \App\Models\AuditLog::with('user')
+                    ->where(function ($q) {
+                        $q->where('module', 'users')
+                            ->orWhere('subject_type', User::class);
+                    })
+                    ->latest();
+
+                if ($this->logsActionFilter !== 'all') {
+                    $query->where('action', $this->logsActionFilter);
+                }
+                if ($this->logsDateFrom !== '') {
+                    $query->whereDate('created_at', '>=', $this->logsDateFrom);
+                }
+                if ($this->logsDateTo !== '') {
+                    $query->whereDate('created_at', '<=', $this->logsDateTo);
+                }
+                if ($this->logsSearch !== '') {
+                    $search = $this->logsSearch;
+                    $query->where(function ($q) use ($search) {
+                        $q->where('description', 'like', "%{$search}%")
+                            ->orWhere('action', 'like', "%{$search}%")
+                            ->orWhereHas('user', fn ($u) => $u->where('nom', 'like', "%{$search}%")
+                                ->orWhere('prenom', 'like', "%{$search}%")
+                                ->orWhere('email', 'like', "%{$search}%"));
+                    });
+                }
+
+                return $query;
+            }
+
+            return AdminActivityLog::with('user')
+                ->where('subject_type', User::class)
+                ->latest();
         }
 
         public function closeCreateModal(): void
@@ -453,12 +520,18 @@ class UserManagement extends Component
                 ->orderBy('id')
                 ->paginate(\App\Support\Params::perPage('compact', 10), ['*'], 'candidatsPage');
 
+            $logsQuery = $this->usersAuditLogsQuery();
+            $logActions = (clone $logsQuery)->distinct()->pluck('action');
+            $logs = $logsQuery->paginate(\App\Support\Params::perPage('compact', 10), ['*'], 'logsPage');
+
         return view('livewire.admin.users.user-management', [
             'users'      => $users,
                 'statistics' => $this->statistics,
                 'allRoles'   => $this->allRoles,
                 'stat_section' => $this->stat_section,
             'candidat' => $candidat,
+            'logs' => $logs,
+            'logActions' => $logActions,
         ])->layout('layouts.admin', ['header' => 'Admin Management']);
     }
 }

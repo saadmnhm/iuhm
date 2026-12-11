@@ -142,6 +142,32 @@ class AuditLogTest extends TestCase
         $this->assertNotSoftDeleted('roles', ['id' => $role->id]);
     }
 
+    public function test_user_management_audit_tab_shows_only_users_module_logs(): void
+    {
+        $admin = $this->actingAdmin();
+
+        // A users-module event (observer logs the admin creation itself) + a finance event that must not leak in.
+        AuditLog::record('create', 'Transaction finance confidentielle', ['module' => 'finance', 'category' => 'transactions']);
+        AuditLog::record('assign', 'Rôles assignés à un utilisateur', ['module' => 'users', 'category' => 'comptes']);
+
+        $component = new \App\Livewire\Admin\User\UserManagement();
+        $component->mount();
+        $data = $component->render()->getData();
+
+        $this->assertArrayHasKey('logs', $data);
+        $descriptions = $data['logs']->pluck('description')->all();
+        $this->assertContains('Rôles assignés à un utilisateur', $descriptions);
+        $this->assertNotContains('Transaction finance confidentielle', $descriptions);
+
+        foreach ($data['logs'] as $log) {
+            $this->assertTrue(
+                $log->module === 'users' || $log->subject_type === User::class,
+                "Log hors module users trouvé : {$log->module} / {$log->subject_type}"
+            );
+        }
+        $this->assertNotNull($admin);
+    }
+
     public function test_denied_access_is_recorded(): void
     {
         $this->actingAdmin();

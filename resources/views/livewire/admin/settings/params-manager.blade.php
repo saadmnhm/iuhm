@@ -89,11 +89,24 @@
 
                                         <div class="mt-3 max-w-xl">
                                             @if($entry['type'] === 'boolean')
-                                                <label class="flex cursor-pointer items-center gap-3">
-                                                    <input type="checkbox" wire:model="entries.{{ $entry['idx'] }}.value" class="peer sr-only" @disabled(!$canEdit)>
-                                                    <span class="relative h-7 w-12 rounded-full bg-slate-300 transition peer-checked:bg-emerald-500 after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"></span>
-                                                    <span class="text-sm font-semibold text-slate-700">{{ $entry['value'] ? 'Activé' : 'Désactivé' }}</span>
-                                                </label>
+                                                {{-- Activation radio buttons Oui / Non --}}
+                                                <div class="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="{{ $entry['label'] }}">
+                                                    <label class="cursor-pointer">
+                                                        <input type="radio" wire:model.live="entries.{{ $entry['idx'] }}.value" value="1" class="peer sr-only" @disabled(!$canEdit)>
+                                                        <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-500 transition-all duration-200 hover:border-emerald-300 peer-checked:border-emerald-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:shadow-[0_6px_16px_rgba(5,150,105,0.35)]">
+                                                            <i class="ri-checkbox-circle-line text-base"></i> Oui — Activer
+                                                        </span>
+                                                    </label>
+                                                    <label class="cursor-pointer">
+                                                        <input type="radio" wire:model.live="entries.{{ $entry['idx'] }}.value" value="0" class="peer sr-only" @disabled(!$canEdit)>
+                                                        <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-500 transition-all duration-200 hover:border-rose-300 peer-checked:border-rose-500 peer-checked:bg-rose-500 peer-checked:text-white peer-checked:shadow-[0_6px_16px_rgba(244,63,94,0.35)]">
+                                                            <i class="ri-indeterminate-circle-line text-base"></i> Non — Désactiver
+                                                        </span>
+                                                    </label>
+                                                    <span class="text-xs font-semibold {{ (string) $entry['value'] === '1' ? 'text-emerald-600' : 'text-rose-500' }}">
+                                                        {{ (string) $entry['value'] === '1' ? 'Paramètre activé' : 'Paramètre désactivé' }}
+                                                    </span>
+                                                </div>
                                             @elseif($entry['type'] === 'select')
                                                 <select wire:model="entries.{{ $entry['idx'] }}.value" @disabled(!$canEdit) class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#0f1d57]">
                                                     @foreach($entry['options'] as $optionValue => $optionLabel)<option value="{{ $optionValue }}">{{ $optionLabel }}</option>@endforeach

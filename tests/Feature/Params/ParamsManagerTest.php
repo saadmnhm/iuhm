@@ -103,6 +103,28 @@ class ParamsManagerTest extends TestCase
         ]);
     }
 
+    public function test_boolean_param_can_be_toggled_with_radio_value(): void
+    {
+        $admin = $this->makeUserWithRole('super_admin', true, []);
+        $admin->syncRoleNames(['super_admin']);
+        $this->actingAs($admin);
+
+        $component = Livewire::test(ParamsManager::class);
+        $index = collect($component->get('entries'))
+            ->search(fn ($entry) => $entry['key'] === 'general.audit.enabled');
+        $this->assertNotFalse($index);
+        // Radio representation: '1' = Oui/Activer, '0' = Non/Désactiver.
+        $this->assertSame('1', $component->get("entries.{$index}.value"));
+
+        $component
+            ->set("entries.{$index}.value", '0')
+            ->call('save');
+
+        $this->assertFalse(Params::bool('general.audit.enabled', true));
+        $data = require config_path('params/general.php');
+        $this->assertFalse($data['categories']['audit']['parameters']['enabled']['value']);
+    }
+
     public function test_params_export_downloads_json(): void
     {
         $admin = $this->makeUserWithRole('super_admin', true, []);
