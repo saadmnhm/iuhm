@@ -262,8 +262,8 @@
 
     {{-- Ticket detail modal --}}
     @if ($showTicketModal && $selectedTicket)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-            <div class="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+        <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm">
+            <div class="relative my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
                 {{-- Header --}}
                 <div class="flex items-start justify-between border-b border-slate-100 px-6 py-4">
                     <div class="min-w-0">
@@ -419,8 +419,8 @@
 
     {{-- Delete confirmation modal --}}
     @if ($showDeleteModal)
-        <div class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
-            <div class="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl">
+        <div class="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+            <div class="relative my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white shadow-xl">
                 {{-- Header --}}
                 <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4">
                     <div class="flex items-center gap-3">

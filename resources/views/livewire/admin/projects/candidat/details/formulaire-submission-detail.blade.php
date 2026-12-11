@@ -207,9 +207,9 @@
 
 
     @if($showEditAnswerModal)
-    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+    <div class="fixed inset-0 overflow-y-auto bg-black/50 p-4 flex items-center justify-center z-50"
          wire:click.self="closeEditAnswerModal">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4">
+        <div class="my-auto bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <div class="px-6 py-4 border-b border-gray-100">
                 <h3 class="text-lg font-semibold text-gray-800">Modifier la réponse</h3>
             </div>
@@ -233,9 +233,9 @@
 
     {{-- Status Change Modal --}}
     @if($showStatusModal)
-    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+    <div class="fixed inset-0 overflow-y-auto bg-black/50 p-4 flex items-center justify-center z-50"
          wire:click.self="$set('showStatusModal', false)">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4">
+        <div class="my-auto bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <div class="px-6 py-4 border-b border-gray-100">
                 <h3 class="text-lg font-semibold text-gray-800">Changer le statut</h3>
             </div>

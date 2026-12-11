@@ -171,7 +171,7 @@
 
     @if($showForm)
         <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:items-center">
-            <div class="my-8 w-full max-w-2xl overflow-hidden rounded-[22px] bg-white shadow-2xl">
+            <div class="my-auto w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[22px] bg-white shadow-2xl">
                 <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
                     <div>
                         <h3 class="text-lg font-bold text-[#04103A]">{{ $editingId ? 'Modifier la note' : 'Nouvelle note développeur' }}</h3>
@@ -244,7 +244,7 @@
 
     @if($viewingNote)
         <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:items-center">
-            <div class="my-8 w-full max-w-2xl overflow-hidden rounded-[22px] bg-white shadow-2xl">
+            <div class="my-auto w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[22px] bg-white shadow-2xl">
                 <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
                     <div>
                         <div class="flex flex-wrap items-center gap-2">

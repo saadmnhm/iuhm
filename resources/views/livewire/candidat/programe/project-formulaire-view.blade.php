@@ -496,7 +496,7 @@
                  x-transition:leave="ease-in duration-150"
                  x-transition:leave-start="opacity-100"
                  x-transition:leave-end="opacity-0"
-                 class="fixed inset-0 z-50 flex items-center justify-center p-3"
+                 class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-3"
                  style="z-index: 9999;">
                 <div class="absolute inset-0 bg-black/55" @click="showSubmitConfirm = false"></div>
 
@@ -507,7 +507,7 @@
                      x-transition:leave="ease-in duration-150"
                      x-transition:leave-start="opacity-100 scale-100"
                      x-transition:leave-end="opacity-0 scale-95"
-                     class="relative bg-white rounded-2xl shadow-xl w-full max-w-md"
+                     class="relative bg-white rounded-2xl shadow-xl w-full max-w-md my-auto max-h-[calc(100dvh-1.5rem)] overflow-y-auto"
                      @click.stop>
                     <div class="px-4 py-4 border-b flex items-center justify-between">
                         <h5 class="mb-0 font-bold text-gray-900 flex items-center gap-2">

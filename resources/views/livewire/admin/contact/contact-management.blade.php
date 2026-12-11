@@ -150,10 +150,10 @@
             x-transition:leave="ease-in duration-150"
             x-transition:leave-start="opacity-100"
             x-transition:leave-end="opacity-0"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+            class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 bg-slate-900/50 backdrop-blur-sm"
             @click.outside="open = false"
         >
-            <div class="w-full max-w-xl rounded-2xl bg-white shadow-xl flex flex-col" @click.stop>
+            <div class="my-auto w-full max-w-xl max-h-[calc(100dvh-2rem)] rounded-2xl bg-white shadow-xl flex flex-col" @click.stop>
                 <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
                     <h3 class="text-lg font-bold text-slate-800">
                         {{ $selected ? 'Message de ' . $selected->name : '' }}
@@ -163,7 +163,7 @@
                     </button>
                 </div>
 
-                <div x-show="$wire.showModal && $wire.selected" class="p-6 space-y-4">
+                <div x-show="$wire.showModal && $wire.selected" class="flex-1 overflow-y-auto p-6 space-y-4">
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <p class="text-[11px] font-extrabold uppercase tracking-widest text-slate-400 mb-1">Nom</p>

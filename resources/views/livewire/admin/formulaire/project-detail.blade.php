@@ -738,8 +738,8 @@
 
     <!-- Modal pour ajouter la matriculation -->
     @if($showModal ?? false)
-    <div class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50" wire:click="$set('showModal', false)">
-        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white" wire:click.stop>
+    <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-gray-600/50 p-4" wire:click="$set('showModal', false)">
+        <div class="relative my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-md border bg-white p-5 shadow-lg" wire:click.stop>
             <div class="mt-3">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-lg font-semibold text-gray-900">
@@ -795,8 +795,8 @@
 
     <!-- Status Change Modal -->
     @if($showStatusModal)
-    <div class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-        <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md">
+    <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+        <div class="my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl bg-white p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-xl font-bold text-gray-900">Change Project Status</h3>
                 <button wire:click="closeStatusModal" class="text-gray-400 hover:text-gray-600">

@@ -443,9 +443,9 @@
         </div>
 
         {{-- Field Modal --}}
-        <div x-show="showFieldModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 py-6" x-transition>
+        <div x-show="showFieldModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 px-4 py-6" x-transition>
             <div class="absolute inset-0" @click="showFieldModal = false"></div>
-            <div class="relative z-10 w-full max-w-3xl overflow-hidden rounded-4xl bg-white shadow-[0_30px_90px_rgba(0,0,0,0.28)]" @click.stop>
+            <div class="relative z-10 my-auto w-full max-w-3xl max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-4xl bg-white shadow-[0_30px_90px_rgba(0,0,0,0.28)]" @click.stop>
                 <div class="flex items-center justify-between px-6 py-4 lg:px-7">
                     <div>
                         <h3 class="text-[24px] font-black text-[#0f1d57]">{{ $fieldForm['id'] ? 'Modifier la question' : 'Ajouter une question' }}</h3>
@@ -558,9 +558,9 @@
         </div>
 
         {{-- Table Modal --}}
-        <div x-show="showTableModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 py-6" x-transition>
+        <div x-show="showTableModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 px-4 py-6" x-transition>
             <div class="absolute inset-0" @click="showTableModal = false"></div>
-            <div class="relative z-10 w-full max-w-4xl overflow-hidden rounded-4xl bg-white shadow-[0_30px_90px_rgba(0,0,0,0.28)]" @click.stop>
+            <div class="relative z-10 my-auto w-full max-w-4xl max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-4xl bg-white shadow-[0_30px_90px_rgba(0,0,0,0.28)]" @click.stop>
                 <div class="flex items-center justify-between px-6 py-4 lg:px-7">
                     <div>
                         <h3 class="text-lg font-black text-[#0f1d57]">{{ $tableForm['id'] ? 'Modifier le tableau' : 'Nouveau tableau' }}</h3>
@@ -621,9 +621,9 @@
         </div>
 
         {{-- Column Modal --}}
-        <div x-show="showColumnModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 py-6" x-transition>
+        <div x-show="showColumnModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 px-4 py-6" x-transition>
             <div class="absolute inset-0" @click="showColumnModal = false"></div>
-            <div class="relative z-10 w-full max-w-4xl overflow-hidden rounded-4xl bg-white shadow-[0_30px_90px_rgba(0,0,0,0.28)]" @click.stop>
+            <div class="relative z-10 my-auto w-full max-w-4xl max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-4xl bg-white shadow-[0_30px_90px_rgba(0,0,0,0.28)]" @click.stop>
                 <div class="flex items-center justify-between px-6 py-4 lg:px-7">
                     <div>
                         <h3 class="text-lg font-black text-[#0f1d57]">{{ $columnForm['id'] ? 'Modifier la colonne' : 'Nouvelle colonne' }}</h3>
@@ -704,9 +704,9 @@
         </div>
 
         {{-- Row Modal --}}
-        <div x-show="showRowModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 py-6" x-transition>
+        <div x-show="showRowModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 px-4 py-6" x-transition>
             <div class="absolute inset-0" @click="showRowModal = false"></div>
-            <div class="relative z-10 w-full max-w-2xl overflow-hidden rounded-4xl bg-white shadow-[0_30px_90px_rgba(0,0,0,0.28)]" @click.stop>
+            <div class="relative z-10 my-auto w-full max-w-2xl max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-4xl bg-white shadow-[0_30px_90px_rgba(0,0,0,0.28)]" @click.stop>
                 <div class="flex items-center justify-between px-6 py-4 lg:px-7">
                     <div>
                         <h3 class="text-lg font-black text-[#0f1d57]">{{ $rowForm['id'] ? 'Modifier la ligne' : 'Nouvelle ligne fixe' }}</h3>

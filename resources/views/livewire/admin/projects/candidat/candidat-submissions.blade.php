@@ -240,8 +240,8 @@
         
     </div>
     @if($showReviewModal)
-    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" wire:click.self="$set('showReviewModal', false)">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg mx-4">
+    <div class="fixed inset-0 overflow-y-auto bg-black/50 p-4 flex items-center justify-center z-50" wire:click.self="$set('showReviewModal', false)">
+        <div class="my-auto bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <form wire:submit.prevent="submitReview">
                 <div class="px-6 py-4 border-b border-gray-100">
                     <h3 class="text-lg font-semibold text-gray-800">Affecter la révision</h3>
@@ -291,8 +291,8 @@
     @endif
     
     @if($showWorkflowModal)
-        <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" wire:click.self="$set('showWorkflowModal', false)">
-            <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg mx-4">
+        <div class="fixed inset-0 overflow-y-auto bg-black/50 p-4 flex items-center justify-center z-50" wire:click.self="$set('showWorkflowModal', false)">
+            <div class="my-auto bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto">
                 <form wire:submit.prevent="saveWorkflowProgress">
                     <div class="px-6 py-4 border-b border-gray-100">
                         <h3 class="text-lg font-semibold text-gray-800">Changer le statut du formulaire</h3>

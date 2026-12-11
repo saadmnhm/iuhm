@@ -410,7 +410,7 @@
             x-transition:leave="ease-in duration-150"
             x-transition:leave-start="opacity-100"
             x-transition:leave-end="opacity-0"
-            class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50" 
+            class="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4" 
         >
 
             {{-- Panel --}}
@@ -422,7 +422,7 @@
                 x-transition:leave="ease-in duration-150"
                 x-transition:leave-start="opacity-100 scale-100"
                 x-transition:leave-end="opacity-0 scale-95"
-                class="relative bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 z-10 overflow-hidden"
+                class="relative my-auto bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto z-10"
                 @click.stop
             >
                 {{-- Header --}}

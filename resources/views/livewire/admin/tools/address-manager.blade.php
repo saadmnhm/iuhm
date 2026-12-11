@@ -98,8 +98,8 @@
     </div>
 
     {{-- MODAL — controlled by Alpine.js (no backend request to open) --}}
-    <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 md:p-6 backdrop-blur-sm" @click.away="open = false;">
-        <div class="overflow-hidden rounded-2xl bg-white my-4 md:my-0">
+    <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/80 p-4 md:p-6 backdrop-blur-sm" @click.away="open = false;">
+        <div class="my-auto w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white">
             <div class="flex items-start justify-between gap-2 px-6 py-4 ">
                 <div class="flex-1 min-w-0 text-center">
                     <h3 class="text-[30px] font-bold tracking-tight text-[#04103A]">{{ $editMode ? 'Modifier la localisation' : 'Nouvelle localisation' }}</h3>
