@@ -31,7 +31,7 @@ class ActualiteController extends Controller
             $query->where('category', $category);
         }
 
-        $posts = $query->paginate(9)->withQueryString();
+        $posts = $query->paginate(\App\Support\Params::perPage('public', 9))->withQueryString();
         $featuredPosts = Actualite::published()->latest('published_at')->limit(6)->get();
         $deliverables = Publication::published()->orderByDesc('downloads_count')->limit(4)->get();
         $categories = Actualite::published()->distinct()->pluck('category')->filter()->values();

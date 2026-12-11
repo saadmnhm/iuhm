@@ -270,7 +270,7 @@
         <div class="absolute inset-0 bg-[#061024]/85 backdrop-blur-sm" data-pdf-close></div>
 
         <div class="relative z-10 flex h-full max-h-full w-full max-w-6xl flex-col px-3 py-3 sm:px-6 sm:py-6">
-            <div class="flex items-center justify-between gap-3 rounded-t-2xl border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
+            <div class="flex shrink-0 items-center justify-between gap-3 rounded-t-2xl border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
                 <div class="flex min-w-0 items-center gap-3">
                     <span class="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-[#e9fbe9] text-[#10752d] sm:inline-flex">
                         <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -302,7 +302,7 @@
                 </div>
             </div>
 
-            <div class="relative flex-1 overflow-hidden rounded-b-2xl bg-slate-200">
+            <div class="relative min-h-0 flex-1 overflow-hidden rounded-b-2xl bg-slate-200">
                 <iframe id="iuhm-pdf-frame" src="about:blank" title="Aperçu du document PDF"
                         class="h-full w-full border-0 bg-white"></iframe>
             </div>

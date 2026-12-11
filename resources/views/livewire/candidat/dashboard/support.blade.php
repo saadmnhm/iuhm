@@ -71,8 +71,8 @@
 
     <!-- Create Ticket Modal -->
     @if($showCreateModal)
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="create-ticket-modal-title">
-        <div class="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
+    <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="create-ticket-modal-title">
+        <div class="my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-2xl shadow-xl">
             <div class="p-5 border-b border-gray-100 flex items-center justify-between">
                 <h5 id="create-ticket-modal-title" class="font-bold text-lg text-gray-900">{{ $tr('Nouveau ticket de support', 'تذكرة دعم جديدة') }}</h5>
                 <button type="button" class="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100" wire:click="$set('showCreateModal', false)">

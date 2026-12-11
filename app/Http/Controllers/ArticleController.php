@@ -30,7 +30,7 @@ class ArticleController extends Controller
             $query->where('category', $category);
         }
 
-        $posts = $query->paginate(9)->withQueryString();
+        $posts = $query->paginate(\App\Support\Params::perPage('public', 9))->withQueryString();
         $featuredPost = $posts->getCollection()->first();
         $categories = Article::published()->distinct()->pluck('category')->filter()->values();
 

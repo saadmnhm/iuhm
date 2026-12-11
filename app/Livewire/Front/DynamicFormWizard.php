@@ -245,7 +245,7 @@ class DynamicFormWizard extends Component
     protected function validateFileAnswersForFields($fields): void
     {
         $allowedExtensions = ['pdf', 'xls', 'xlsx', 'csv', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'gif', 'webp'];
-        $maxFileSizeBytes = 10 * 1024 * 1024; // 10 MB
+        $maxFileSizeBytes = \App\Support\Params::int('documents.upload.dynamic_form_max_bytes', 10485760); // 10 MB
         $errors = [];
 
         foreach ($fields as $field) {

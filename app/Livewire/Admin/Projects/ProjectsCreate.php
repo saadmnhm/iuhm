@@ -100,10 +100,10 @@ class ProjectsCreate extends Component
             'sort_order'           => 'nullable|integer',
             'is_active'            => 'required',
             'logo1'                => $this->programeId
-                ? 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048'
-                : 'required|file|mimes:jpg,jpeg,png,webp|max:2048',
-            'logo2'                => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
-            'logo3'                => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
+                ? 'nullable|file|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.image_max_kb', 2048)
+                : 'required|file|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.image_max_kb', 2048),
+            'logo2'                => 'nullable|file|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.image_max_kb', 2048),
+            'logo3'                => 'nullable|file|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.image_max_kb', 2048),
             'created_by'           => 'nullable|integer|exists:users,id',
         ];
     }
@@ -210,7 +210,7 @@ class ProjectsCreate extends Component
                 'order'            => $form->pivot->order,
                 'status'           => $form->pivot->status,
                 'is_required'      => (bool) $form->pivot->is_required,
-                'unlock_on_status' => $form->pivot->unlock_on_status ?? 'approved',
+                'unlock_on_status' => $form->pivot->unlock_on_status ?? \App\Support\Params::string('students.workflow.unlock_on_status', 'approved'),
             ])
             ->toArray();
 

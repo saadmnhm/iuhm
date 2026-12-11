@@ -31,7 +31,7 @@ class CandidatResetPassword extends Notification
             'email' => $notifiable->getEmailForPasswordReset(),
         ], false));
 
-        $expiresIn = Config::get('auth.passwords.candidats.expire', 60);
+        $expiresIn = Config::get('auth.passwords.candidats.expire', \App\Support\Params::int('notifications.auth.password_reset_expire_minutes', 60));
 
         return (new MailMessage)
             ->subject($isAr ? 'إعادة تعيين كلمة المرور — IUHM' : 'Réinitialisation de votre mot de passe — IUHM')

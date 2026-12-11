@@ -56,7 +56,7 @@ Route::prefix('api/v1')->name('api.v1.')->group(function () {
     })->name('health');
 
     // Public read-only endpoints - rate limited
-    Route::middleware('throttle:60,1')->group(function () {
+    Route::middleware('throttle:'.config('params.general.api.throttle_read.value', 60).',1')->group(function () {
         // Blog API
         Route::prefix('blog')->name('blog.')->group(function () {
             Route::get('/', [BlogPostApiController::class, 'index'])->name('index');
@@ -141,7 +141,7 @@ Route::prefix('api/v1')->name('api.v1.')->group(function () {
     });
 
     // Write endpoints - stricter rate limiting
-    Route::middleware('throttle:10,1')->group(function () {
+    Route::middleware('throttle:'.config('params.general.api.throttle_write.value', 10).',1')->group(function () {
         // Newsletters API
         Route::prefix('newsletters')->name('newsletters.')->group(function () {
             Route::get('/', [NewsletterApiController::class, 'index'])->name('index');

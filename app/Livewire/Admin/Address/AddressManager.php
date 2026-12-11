@@ -176,7 +176,7 @@ class AddressManager extends Component
                 $q->where('prefecture', $this->prefectureFilter);
             });
 
-        $addresses = $query->orderBy('region')->orderBy('city')->orderBy('prefecture')->paginate(10);
+        $addresses = $query->orderBy('region')->orderBy('city')->orderBy('prefecture')->paginate(\App\Support\Params::perPage('compact', 10));
 
         // Build select options
         $this->regions = MoroccoLocation::query()->select('region')->distinct()->orderBy('region')->pluck('region')->toArray();

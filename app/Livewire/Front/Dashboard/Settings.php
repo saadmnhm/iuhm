@@ -83,7 +83,7 @@ class Settings extends Component
     {
         $validated = $this->validate([
             'profile_image'       => 'nullable|string',
-            'new_profile_image'   => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
+            'new_profile_image'   => 'nullable|file|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.profile_max_kb', 5120),
             'nom'                 => 'required|string|max:255',
             'prenom'              => 'required|string|max:255',
             'cin'                 => ['required', 'string', Rule::unique('candidat', 'cin')->ignore($this->candidat->id)],
@@ -173,7 +173,7 @@ class Settings extends Component
     {
         $this->validate([
             'current_password' => 'required',
-            'new_password' => 'required|min:6|confirmed',
+            'new_password' => 'required|min:' . \App\Support\Params::int('general.security.password_min_length', 6) . '|confirmed',
         ]);
 
         // Check if current password is correct

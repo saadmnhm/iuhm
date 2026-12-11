@@ -61,7 +61,7 @@ class ProjectsSubmission extends Model
                 ->where('programe_id', $programeId)
                 ->where(function ($q) {
                     $q->where('is_submitted', true)
-                      ->orWhereIn('status', ['submitted', 'in_review', 'approved']);
+                      ->orWhereIn('status', \App\Support\Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved']));
                 })
                 ->whereIn('dynamic_form_id', $activeFormIds->all())
                 ->distinct('dynamic_form_id')

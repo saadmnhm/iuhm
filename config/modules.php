@@ -33,6 +33,10 @@ return [
             'label' => 'Paramètres Association',
             'icon' => 'ri-settings-3-line',
         ],
+        'system_params' => [
+            'label' => 'Paramètres Système',
+            'icon' => 'ri-settings-5-line',
+        ],
 
         // ── Beneficiaries & Forms ───────────────────────────────
         'candidats' => [
@@ -161,6 +165,10 @@ return [
         'dev_tools' => [
             'label' => 'Developer Tools',
             'icon' => 'ri-code-s-slash-line',
+        ],
+        'developer_notes' => [
+            'label' => 'Notes développeur',
+            'icon' => 'ri-sticky-note-line',
         ],
 
     ],

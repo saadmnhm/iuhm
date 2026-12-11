@@ -24,9 +24,10 @@ class DatabaseSeeder extends Seeder
         //     ]
         // );
 
-        // $this->call([
-        //     AssociationParameterSeeder::class,
-        //     WebsiteContentSeeder::class,
-        // ]);
+        $this->call([
+            RoleSeeder::class,
+            // AssociationParameterSeeder::class,
+            // WebsiteContentSeeder::class,
+        ]);
     }
 }

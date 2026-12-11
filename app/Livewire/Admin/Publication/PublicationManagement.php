@@ -30,7 +30,7 @@ class PublicationManagement extends Component
             'title_ar'       => 'nullable|string|max:255',
             'description'    => 'nullable|string|max:1000',
             'description_ar' => 'nullable|string|max:1000',
-            'newFile'        => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,zip|max:102400',
+            'newFile'        => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,zip|max:' . \App\Support\Params::int('documents.upload.publication_max_kb', 102400),
             'category'       => 'nullable|string|max:100',
             'status'         => 'in:pending,completed,overdue',
             'due_date'       => 'nullable|date',
@@ -79,7 +79,7 @@ class PublicationManagement extends Component
             $query->where('is_published', false);
         }
 
-        $publications = $query->latest()->paginate(15);
+        $publications = $query->latest()->paginate(\App\Support\Params::perPage('default', 15));
 
 
 

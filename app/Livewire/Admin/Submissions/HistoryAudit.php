@@ -39,7 +39,7 @@ class HistoryAudit extends Component
                 $query->where('action', $this->actionFilter);
             }
 
-            $items = $query->paginate(20);
+            $items = $query->paginate(\App\Support\Params::perPage('large', 20));
             $actions = SubmissionHistory::select('action')->distinct()->pluck('action');
         } else {
             $query = AdminActivityLog::with('user')->latest();
@@ -55,7 +55,7 @@ class HistoryAudit extends Component
                 $query->where('action', $this->actionFilter);
             }
 
-            $items = $query->paginate(20);
+            $items = $query->paginate(\App\Support\Params::perPage('large', 20));
             $actions = AdminActivityLog::select('action')->distinct()->pluck('action');
         }
 

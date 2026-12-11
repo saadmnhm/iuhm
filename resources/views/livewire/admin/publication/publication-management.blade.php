@@ -165,4 +165,6 @@
         </div>
 
     </div>
+
+    @include('livewire.admin.partials.module-audit-panel', ['module' => 'publication'])
 </div>

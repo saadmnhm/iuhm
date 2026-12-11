@@ -46,19 +46,42 @@ class RoleSeeder extends Seeder
             'formulaires',
             'activity_logs',
             'blog',
+            'system_params',
         ];
 
         foreach ($adminModules as $module) {
+            // Legacy wildcard row (category/action NULL = all actions of the module).
             RolePermission::withTrashed()->updateOrCreate(
                 [
                     'role_name'  => 'admin',
                     'module_key' => $module,
+                    'category'   => null,
+                    'action'     => null,
                 ],
                 [
+                    'scope_type' => null,
+                    'scope_value' => null,
                     'deleted_at' => null,
                 ]
             );
         }
+
+        // Developer notes are read-only for the default admin role: they receive
+        // the notifications, while publishing stays with developer roles and
+        // super_admin (which bypasses every check).
+        RolePermission::withTrashed()->updateOrCreate(
+            [
+                'role_name' => 'admin',
+                'module_key' => 'developer_notes',
+                'category' => 'notes',
+                'action' => 'view',
+            ],
+            [
+                'scope_type' => null,
+                'scope_value' => null,
+                'deleted_at' => null,
+            ]
+        );
 
         // Clear all cached permissions
         Role::clearPermissionCache();

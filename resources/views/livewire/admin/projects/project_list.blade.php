@@ -156,17 +156,16 @@
         </div>
     </div>
 
-    {{-- Logs tab placeholder --}}
-    <div x-show="tab==='logs'" class="bg-white rounded-xl border border-gray-200 p-10 text-center">
-        <i class="ri-history-line text-5xl text-gray-300 block mb-3"></i>
-        <p class="text-gray-400 text-sm">Les logs d'audit seront affichés ici.</p>
+    {{-- Logs tab --}}
+    <div x-show="tab==='logs'" x-cloak class="bg-white rounded-xl border border-gray-200 p-6">
+        <livewire:admin.audit.module-audit-logs module="programe" />
     </div>
 
     {{-- Delete Modal --}}
     <div x-show="show" x-transition.opacity
-         class="fixed inset-0 z-40 flex items-center justify-center bg-black/40">
+         class="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-black/40 p-4">
         <div @click.away="show = false" x-show="show" x-transition
-             class="bg-white rounded-xl shadow-xl max-w-md w-full mx-4">
+             class="my-auto bg-white rounded-xl shadow-xl max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <div class="px-6 py-4 border-b flex items-center gap-3">
                 <div class="w-9 h-9 rounded-full bg-red-50 flex items-center justify-center">
                     <i class="ri-delete-bin-line text-red-500"></i>

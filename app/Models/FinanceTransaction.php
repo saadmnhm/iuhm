@@ -65,8 +65,11 @@ class FinanceTransaction extends Model
 
     public static function generateReference(string $type): string
     {
-        $prefix = $type === 'revenue' ? 'REV' : 'DEP';
+        $prefix = $type === 'revenue'
+            ? \App\Support\Params::string('finance.references.revenue_prefix', 'REV')
+            : \App\Support\Params::string('finance.references.expense_prefix', 'DEP');
         $count = static::where('type', $type)->count() + 1;
-        return $prefix . '-' . date('Y') . '-' . str_pad($count, 5, '0', STR_PAD_LEFT);
+        $padding = max(1, \App\Support\Params::int('finance.references.reference_padding', 5));
+        return $prefix . '-' . date('Y') . '-' . str_pad((string) $count, $padding, '0', STR_PAD_LEFT);
     }
 }

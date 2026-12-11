@@ -3,8 +3,12 @@
 namespace App\Providers;
 
 use App\Models\Address;
+use App\Models\AuditLog;
 use App\Models\ProjectsList;
 use App\Models\Role;
+use App\Observers\AuditObserver;
+use App\Services\ParameterService;
+use App\Support\Params;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -18,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(ParameterService::class, fn () => new ParameterService(config_path('params')));
     }
 
     /**
@@ -26,18 +30,50 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // @canModule('module_name') ... @endCanModule
-        // Permissions are stored in role_permissions table. super_admin always has full access.
+        // @canModule('module_name') ... @endCanModule  (view action by default)
+        // @canAction('finance', 'edit') ... @endCanAction
         Blade::if('canmodule', function (string $module) {
-            if (! auth()->check()) {
+            $user = auth()->user();
+            if (! $user) {
+                return false;
+            }
+            if ($module === 'users') {
+                $routeId = request()?->route('id');
+                if ($routeId && (int) $routeId === auth()->id()) {
+                    return true;
+                }
+            }
+            if (Role::isDevelopmentAccessLocked()) {
+                $names = method_exists($user, 'roleNames') ? $user->roleNames() : [$user->role ?? null];
+                foreach ($names as $candidate) {
+                    if (Role::canBypassDevelopmentLock($candidate)) {
+                        return true;
+                    }
+                }
+            }
+
+            return Role::canAccessAction($user, $module, 'view');
+        });
+
+        Blade::if('canaction', function (string $module, string $action = 'view', ?string $category = null) {
+            $user = auth()->user();
+            if (! $user) {
                 return false;
             }
 
-            return Role::canAccess(auth()->user()->role, $module);
+            return Role::canAccessAction($user, $module, $action, $category);
         });
 
-        // Set locale from session or default to 'fr'
-        $locale = session('locale', 'fr');
+        // Centralized audit: automatically log CRUD on core ERP models.
+        foreach (array_keys(AuditLog::SUBJECT_MAP) as $modelClass) {
+            if (class_exists($modelClass)) {
+                $modelClass::observe(AuditObserver::class);
+            }
+        }
+
+        // Set locale from session or the configured default parameter.
+        $defaultLocale = Params::string('general.localisation.default_locale', 'fr');
+        $locale = session('locale', $defaultLocale !== '' ? $defaultLocale : 'fr');
         app()->setLocale($locale);
 
         // Safety net for Livewire magic actions ($set, $commit, $refresh, $sync).

@@ -62,7 +62,7 @@ class NewsletterManagement extends Component
             $query->where('is_active', false);
         }
 
-        $newsletters = $query->latest()->paginate(15);
+        $newsletters = $query->latest()->paginate(\App\Support\Params::perPage('default', 15));
 
         $stats_card = [
             [

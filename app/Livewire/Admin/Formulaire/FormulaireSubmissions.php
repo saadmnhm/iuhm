@@ -46,7 +46,7 @@ class FormulaireSubmissions extends Component
                 });
             })
             ->latest()
-            ->paginate(15);
+            ->paginate(\App\Support\Params::perPage('default', 15));
 
         return view('livewire.admin.formulaire.formulaire-submissions', [
             'form' => $form,

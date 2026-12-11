@@ -54,7 +54,7 @@ class BroadcastHistory extends Component
             ->when($this->filter === 'read',   fn($q) => $q->whereIn('id', $readIds))
             ->when($this->filter === 'unread', fn($q) => empty($readIds) ? $q : $q->whereNotIn('id', $readIds))
             ->latest()
-            ->paginate(10);
+            ->paginate(\App\Support\Params::perPage('compact', 10));
 
         return view('livewire.candidat.dashboard.broadcast-history', [
             'broadcasts' => $broadcasts,

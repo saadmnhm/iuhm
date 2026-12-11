@@ -127,9 +127,9 @@ trait ManagesSeo
             'schema_modified_at' => 'nullable|date|after_or_equal:schema_published_at',
             'breadcrumb_label' => 'nullable|string|max:255',
             'breadcrumb_enabled' => 'boolean',
-            'newSeoImage' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'newOgImage' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'newTwitterImage' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'newSeoImage' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.image_max_kb', 2048),
+            'newOgImage' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.image_max_kb', 2048),
+            'newTwitterImage' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.image_max_kb', 2048),
         ];
     }
 

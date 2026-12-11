@@ -102,4 +102,6 @@
             </div>
         </form>
     </div>
+
+    @include('livewire.admin.partials.module-audit-panel', ['module' => 'association_parameters'])
 </div>

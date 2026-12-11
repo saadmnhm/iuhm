@@ -54,7 +54,7 @@ class ActivityLogs extends Component
             $query->whereDate('created_at', '<=', $this->dateTo);
         }
 
-        $logs = $query->paginate(20);
+        $logs = $query->paginate(\App\Support\Params::perPage('large', 20));
         
         $actions = AdminActivityLog::select('action')
             ->groupBy('action')

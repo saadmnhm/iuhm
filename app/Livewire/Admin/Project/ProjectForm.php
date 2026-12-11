@@ -61,7 +61,7 @@ class ProjectForm extends Component
             'description' => 'required|string',
             'description_ar' => 'nullable|string',
             'featured_image' => 'nullable|string|max:255',
-            'newImage' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'newImage' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.image_max_kb', 2048),
             'status' => 'nullable|string|max:50',
             'location' => 'nullable|string|max:255',
             'partner' => 'nullable|string|max:255',

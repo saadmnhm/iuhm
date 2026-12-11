@@ -43,17 +43,17 @@ class ProjectFormationReview extends Component
     public function saveReview()
     {
         $this->validate([
-            'reviewRating' => 'required|integer|min:1|max:5',
-            'reviewFeedback' => 'nullable|string|max:3000',
+            'reviewRating' => 'required|integer|min:' . \App\Support\Params::int('students.formation_review.min_rating', 1) . '|max:' . \App\Support\Params::int('students.formation_review.max_rating', 5),
+            'reviewFeedback' => 'nullable|string|max:' . \App\Support\Params::int('students.formation_review.feedback_max_length', 3000),
             'answers' => 'required|array',
-            'answers.q1' => 'required|integer|min:1|max:3',
-            'answers.q2' => 'required|integer|min:1|max:3',
-            'answers.q3' => 'required|integer|min:1|max:3',
-            'answers.q4' => 'required|integer|min:1|max:3',
-            'answers.q5' => 'required|integer|min:1|max:3',
-            'answers.q6' => 'required|integer|min:1|max:3',
-            'answers.q7' => 'required|integer|min:1|max:3',
-            'answers.q8' => 'required|integer|min:1|max:3',
+            'answers.q1' => 'required|integer|min:1|max:' . \App\Support\Params::int('students.formation_review.max_answers', 3),
+            'answers.q2' => 'required|integer|min:1|max:' . \App\Support\Params::int('students.formation_review.max_answers', 3),
+            'answers.q3' => 'required|integer|min:1|max:' . \App\Support\Params::int('students.formation_review.max_answers', 3),
+            'answers.q4' => 'required|integer|min:1|max:' . \App\Support\Params::int('students.formation_review.max_answers', 3),
+            'answers.q5' => 'required|integer|min:1|max:' . \App\Support\Params::int('students.formation_review.max_answers', 3),
+            'answers.q6' => 'required|integer|min:1|max:' . \App\Support\Params::int('students.formation_review.max_answers', 3),
+            'answers.q7' => 'required|integer|min:1|max:' . \App\Support\Params::int('students.formation_review.max_answers', 3),
+            'answers.q8' => 'required|integer|min:1|max:' . \App\Support\Params::int('students.formation_review.max_answers', 3),
         ], [
             'answers.*.required' => __('Veuillez répondre à toutes les questions.')
         ]);

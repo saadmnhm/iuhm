@@ -63,9 +63,15 @@
                     {{ $adminCount }}
                 </span>
             </button>
+            <button type="button" wire:click="setTab('audit')"
+                class="whitespace-nowrap border-b-2 px-6 py-4 text-[18px] font-bold text-[#172554] transition
+                    {{ $tab === 'audit' ? 'border-green-600' : 'border-transparent hover:text-gray-700' }}">
+                <i class="ri-history-line mr-1"></i> Logs d'audit
+            </button>
         </div>
     </div>
 
+    @if($tab !== 'audit')
     {{-- Filters --}}
     <div class="mb-6 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
         <div class="relative min-w-[220px] flex-1">
@@ -248,11 +254,16 @@
             <div>{{ $tickets->links() }}</div>
         </div>
     </div>
+    @else
+        <div class="rounded-[22px] border border-gray-200 bg-white p-6 shadow-sm">
+            <livewire:admin.audit.module-audit-logs module="support" />
+        </div>
+    @endif
 
     {{-- Ticket detail modal --}}
     @if ($showTicketModal && $selectedTicket)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-            <div class="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+        <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm">
+            <div class="relative my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
                 {{-- Header --}}
                 <div class="flex items-start justify-between border-b border-slate-100 px-6 py-4">
                     <div class="min-w-0">
@@ -408,8 +419,8 @@
 
     {{-- Delete confirmation modal --}}
     @if ($showDeleteModal)
-        <div class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
-            <div class="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl">
+        <div class="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+            <div class="relative my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white shadow-xl">
                 {{-- Header --}}
                 <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4">
                     <div class="flex items-center gap-3">

@@ -111,7 +111,7 @@ class ProjectFormulaireView extends Component
                     'slug' => $form->slug,
                     'title' => $form->title,
                     'is_required' => (bool) $form->pivot->is_required,
-                    'unlock_on_status' => $form->pivot->unlock_on_status ?? 'approved',
+                    'unlock_on_status' => $form->pivot->unlock_on_status ?? \App\Support\Params::string('students.workflow.unlock_on_status', 'approved'),
                     'order' => $customOrders->has($form->id)
                         ? (int) $customOrders->get($form->id)->order
                         : (int) $form->pivot->order,
@@ -378,7 +378,7 @@ class ProjectFormulaireView extends Component
     protected function validateFileAnswersForFields($fields): void
     {
         $allowedExtensions = ['pdf', 'xls', 'xlsx', 'csv', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'gif', 'webp'];
-        $maxFileSizeBytes = 10 * 1024 * 1024; // 10 MB
+        $maxFileSizeBytes = \App\Support\Params::int('documents.upload.dynamic_form_max_bytes', 10485760); // 10 MB
         $errors = [];
 
         foreach ($fields as $field) {

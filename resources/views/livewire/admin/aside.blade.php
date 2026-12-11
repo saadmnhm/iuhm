@@ -33,6 +33,27 @@
                         <i class="ri-shield-user-line mr-1"></i> Gestion des Rôles
                     </a>
                     @endcanmodule
+                    @canmodule('system_params')
+                    <a wire:navigate href="{{ route('admin.params.index') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.params*') ? 'bg-[#DCFCE7] font-medium' : '' }}">
+                        <i class="ri-settings-5-line mr-1"></i> Paramètres Système
+                    </a>
+                    @endcanmodule
+                    @canmodule('developer_notes')
+                    @php
+                        $developerNotesUnread = \App\Models\DeveloperNote::unreadCountFor(auth()->user());
+                    @endphp
+                    <a wire:navigate href="{{ route('admin.developer-notes.index') }}" class="flex items-center justify-between gap-3 px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.developer-notes*') ? 'bg-[#DCFCE7] font-medium' : '' }}">
+                        <span><i class="ri-sticky-note-line mr-1"></i> Notes développeur</span>
+                        @if($developerNotesUnread > 0)
+                            <span class="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{{ $developerNotesUnread > 99 ? '99+' : $developerNotesUnread }}</span>
+                        @endif
+                    </a>
+                    @endcanmodule
+                    @canmodule('activity_logs')
+                    <a wire:navigate href="{{ route('admin.audit.index') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.audit*') ? 'bg-[#DCFCE7] font-medium' : '' }}">
+                        <i class="ri-history-line mr-1"></i> Journal d'audit
+                    </a>
+                    @endcanmodule
                     @canmodule('history_audit')
                     <a wire:navigate href="{{ route('admin.history.audit') }}" 
                         class="flex items-center gap-3 px-4 py-3 rounded-lg transition {{ request()->routeIs('admin.history.audit') ? 'bg-white/20' : 'hover:bg-white/10' }}">
@@ -113,7 +134,7 @@
             @endif
             @if(request()->is('admin/projects/*') || request()->is('admin/projects') )
 
-                @canmodule('projects')
+                @canmodule('programe')
                     <a wire:navigate href="{{ route('admin.programe') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.projects*') ? 'bg-[#DCFCE7]' : '' }}">
                         <i class="ri-folder-line mr-1"></i> Projets
                     </a>                    
@@ -331,14 +352,10 @@
 
 
             <div  class="flex justify-between items-center">
-                <!-- <div class="aside-menu ">
-                    <i class="ri-menu-line"></i>
+                <div class="mr-2">
+                    <livewire:admin.notifications.notification-bell />
                 </div>
 
-                <div class="notif">
-                    <i class="ri-notification-4-line"></i>
-                </div> -->
-                
                 <!-- User Dropdown -->
                 <div class="relative" x-data="{ open: false }">
                     <button @click="open = !open" class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-50 transition">

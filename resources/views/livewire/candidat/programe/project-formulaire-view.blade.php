@@ -6,7 +6,7 @@
     if (! str_starts_with($fColor, '#')) {
         $fColor = '#' . $fColor;
     }
-@endphp
+@endphp 
 
 <div x-data="{
     showSubmitConfirm: false,
@@ -19,10 +19,10 @@
 }" @if($isArabic) dir="rtl" @endif >
 
     {{-- ===== FORM CARD ===== --}}
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col min-h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)]">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100">
 
         {{-- ---- HEADER ---- --}}
-        <div class="px-5 sm:px-8 py-4 border-b border-gray-100 flex-shrink-0">
+        <div class="px-5 sm:px-8 py-4 border-b border-gray-100">
 
             {{-- Title --}}
             <h3 class="font-bold text-center mb-1 text-gray-900" style="font-size: clamp(1.1rem, 2.5vw, 1.45rem);">
@@ -59,8 +59,8 @@
             @endif
         </div>
 
-        {{-- ---- SCROLLABLE BODY ---- --}}
-        <div class="flex-1 overflow-y-auto px-5 sm:px-8 py-4">
+        {{-- ---- BODY ---- --}}
+        <div class="px-5 sm:px-8 py-4">
 
             {{-- INTRODUCTION PAGE --}}
             @if($showIntroduction && $formulaire->has_introduction)
@@ -353,10 +353,10 @@
             {{-- END introduction/else --}}
 
         </div>
-        {{-- END scrollable body --}}
+        {{-- END body --}}
 
-        {{-- ---- FOOTER: navigation & step pagination ---- --}}
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 sm:px-8 py-4 border-t border-gray-100 bg-gray-50 flex-shrink-0">
+{{-- ---- FOOTER: navigation & step pagination ---- --}}
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-4 sm:px-8 py-4 border-t border-gray-100 bg-gray-50">
 
             {{-- Left: back / save --}}
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -365,65 +365,65 @@
                     {{-- intro page: only back to project --}}
                 @elseif($currentStep > 1)
                     <button wire:click="previousStep"
-                            class="btn-sm rounded-xl font-semibold inline-flex items-center gap-1 transition-colors"
+                            class="btn-sm flex-1 sm:flex-initial justify-center rounded-xl font-semibold inline-flex items-center gap-1 transition-colors"
                             style="border: 1px solid #e2e8f0; background: #fff; color: #374151; font-size: 0.82rem; padding: 0.5rem 1rem;">
-                        <i class="ri-arrow-left-s-line"></i>{{ $tr('Précédent','السابق') }}
+                        <i class="ri-arrow-left-s-line rtl:rotate-180"></i>{{ $tr('Précédent','السابق') }}
                     </button>
                 @else
                     <a href="{{ route('user.project.detail', $projectId) }}"
-                       class="btn-sm rounded-xl font-semibold inline-flex items-center gap-1 transition-colors"
+                       class="btn-sm flex-1 sm:flex-initial justify-center rounded-xl font-semibold inline-flex items-center gap-1 transition-colors"
                        style="border: 1px solid #e2e8f0; background: #fff; color: #374151; font-size: 0.82rem; padding: 0.5rem 1rem;">
-                         <i class="ri-arrow-left-s-line"></i>{{ $tr('Retour','رجوع') }}
+                         <i class="ri-arrow-left-s-line rtl:rotate-180"></i>{{ $tr('Retour','رجوع') }}
                     </a>
                 @endif
 
                 @if(!$isReadOnly && !($showIntroduction && $formulaire->has_introduction))
                 <button wire:click="saveProgress" wire:loading.attr="disabled"
-                        class="btn-sm rounded-xl font-semibold inline-flex items-center gap-1 transition-colors"
+                        class="btn-sm flex-1 sm:flex-initial justify-center rounded-xl font-semibold inline-flex items-center gap-1 transition-colors"
                         style="border: 1px solid #e2e8f0; background: #fff; color: #6b7280; font-size: 0.82rem; padding: 0.5rem 1rem;">
-                    <span wire:loading.remove wire:target="saveProgress"><i class="ri-save-3-line"></i>{{ $tr('Sauvegarder','حفظ') }}</span>
+                    <span wire:loading.remove wire:target="saveProgress" class="inline-flex items-center gap-1"><i class="ri-save-3-line"></i>{{ $tr('Sauvegarder','حفظ') }}</span>
                     <span wire:loading wire:target="saveProgress"><svg class="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></span>
                 </button>
                 @endif
             </div>
 
             {{-- Right: step pagination + next/submit --}}
-            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <div class="flex flex-col-reverse sm:flex-row items-center gap-2.5 sm:gap-2 w-full sm:w-auto sm:justify-end">
 
                 @if($showIntroduction && $formulaire->has_introduction)
                     {{-- Intro: start button --}}
                     <button wire:click="skipIntroduction"
-                            class="btn-sm rounded-full font-semibold px-6 py-2"
+                            class="btn-sm w-full sm:w-auto justify-center inline-flex items-center rounded-full font-semibold px-6 py-2"
                             style="background: {{ $fColor }}; color: #fff; border: 0; font-size: 0.85rem;">
-                        <i class="ri-play-line mr-1"></i>{{ $tr('Commencer','بدء') }}
+                        <i class="ri-play-line me-1"></i>{{ $tr('Commencer','بدء') }}
                     </button>
                 @else
                     {{-- Step pagination --}}
                     @if($totalSteps > 1)
-                    <div class="flex items-center gap-1">
+                    <div class="flex flex-wrap items-center justify-center gap-1 w-full sm:w-auto">
                         {{-- prev arrow --}}
                         <button wire:click="previousStep" @if($currentStep <= 1) disabled @endif
-                                class="btn-sm rounded-full p-0 flex items-center justify-center border-0"
-                                style="width: 30px; height: 30px; background: {{ $currentStep>1 ? '#f1f5f9' : 'transparent' }}; color: #374151;">
-                            <i class="ri-arrow-left-s-line"></i>
+                                class="btn-sm w-7 h-7 sm:w-[30px] sm:h-[30px] rounded-full p-0 flex items-center justify-center border-0"
+                                style="background: {{ $currentStep>1 ? '#f1f5f9' : 'transparent' }}; color: #374151;">
+                            <i class="ri-arrow-left-s-line rtl:rotate-180"></i>
                         </button>
                         @foreach(range(1, $totalSteps) as $s)
                             @if($s === $currentStep)
                                 <button type="button" disabled
-                                        class="btn-sm rounded-full p-0 flex items-center justify-center fw-bold"
-                                        style="width: 30px; height: 30px; font-size: 0.75rem; background: #0f2441; color: #fff; border: 0;">
+                                        class="btn-sm w-7 h-7 sm:w-[30px] sm:h-[30px] rounded-full p-0 flex items-center justify-center font-bold"
+                                        style="font-size: 0.75rem; background: #0f2441; color: #fff; border: 0;">
                                     {{ $s }}
                                 </button>
                             @elseif($s < $currentStep)
                                 <button type="button" wire:click="previousStep"
-                                        class="btn-sm rounded-full p-0 flex items-center justify-center fw-bold"
-                                        style="width: 30px; height: 30px; font-size: 0.75rem; background: #f1f5f9; color: #374151; border: 0;">
+                                        class="btn-sm w-7 h-7 sm:w-[30px] sm:h-[30px] rounded-full p-0 flex items-center justify-center font-bold"
+                                        style="font-size: 0.75rem; background: #f1f5f9; color: #374151; border: 0;">
                                     {{ $s }}
                                 </button>
                             @else
                                 <button type="button" wire:click="nextStep"
-                                        class="btn-sm rounded-full p-0 flex items-center justify-center fw-bold"
-                                        style="width: 30px; height: 30px; font-size: 0.75rem; background: #f1f5f9; color: #374151; border: 0;">
+                                        class="btn-sm w-7 h-7 sm:w-[30px] sm:h-[30px] rounded-full p-0 flex items-center justify-center font-bold"
+                                        style="font-size: 0.75rem; background: #f1f5f9; color: #374151; border: 0;">
                                     {{ $s }}
                                 </button>
                             @endif
@@ -436,9 +436,9 @@
                         <button
                             wire:click="nextStep"
                             {{ $isLastStep ? 'disabled' : '' }}
-                            class="btn-sm rounded-full p-0 flex items-center justify-center border-0"
-                            style="width: 30px; height: 30px; background: {{ !$isLastStep ? '#f1f5f9' : 'transparent' }}; color: #374151;">
-                            <i class="ri-arrow-right-s-line"></i>
+                            class="btn-sm w-7 h-7 sm:w-[30px] sm:h-[30px] rounded-full p-0 flex items-center justify-center border-0"
+                            style="background: {{ !$isLastStep ? '#f1f5f9' : 'transparent' }}; color: #374151;">
+                            <i class="ri-arrow-right-s-line rtl:rotate-180"></i>
                         </button>
                     </div>
                     @endif
@@ -446,18 +446,18 @@
                     {{-- Next / Submit --}}
                     @if($currentStep < $totalSteps)
                     <button wire:click="nextStep" wire:loading.attr="disabled"
-                            class="btn-sm rounded-xl font-semibold inline-flex items-center gap-1 transition-colors"
+                            class="btn-sm w-full sm:w-auto justify-center rounded-xl font-semibold inline-flex items-center gap-1 transition-colors"
                             style="background: {{ $fColor }}; color: #fff; border: 0; font-size: 0.82rem; padding: 0.5rem 1rem;">
-                        <span wire:loading.remove wire:target="nextStep">{{ $tr('Suivant','التالي') }}<i class="ri-arrow-right-s-line ms-1"></i></span>
+                        <span wire:loading.remove wire:target="nextStep" class="inline-flex items-center gap-1">{{ $tr('Suivant','التالي') }}<i class="ri-arrow-right-s-line rtl:rotate-180"></i></span>
                         <span wire:loading wire:target="nextStep"><svg class="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></span>
                     </button>
                     @endif
 
                     @if($currentStep == $totalSteps && !$isReadOnly)
                     <button type="button" @click="openSubmitConfirm()"
-                            class="btn-sm rounded-xl font-bold inline-flex items-center gap-1 transition-colors"
+                            class="btn-sm w-full sm:w-auto justify-center rounded-xl font-bold inline-flex items-center gap-1 transition-colors"
                             style="background: #0f2441; color: #fff; border: 0; font-size: 0.84rem; padding: 0.5rem 1.25rem;">
-                        <i class="ri-send-plane-fill mr-1"></i>{{ $tr('Soumettre','إرسال') }}
+                        <i class="ri-send-plane-fill me-1"></i>{{ $tr('Soumettre','إرسال') }}
                     </button>
                     @endif
                 @endif
@@ -467,21 +467,21 @@
         {{-- END footer --}}
 
         {{-- ---- LOGOS ---- --}}
-        <div class="flex items-center justify-center gap-7 px-4 py-3 border-t border-gray-100 flex-shrink-0">
+        <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-7 px-4 py-4 border-t border-gray-100 rounded-b-2xl">
             @if(isset($project) && $project->logo1)
-                <img src="{{ asset('uploads/' . $project->logo1) }}" alt="" style="height: 90px; object-fit: contain;">
+                <img src="{{ asset('uploads/' . $project->logo1) }}" alt="" class="h-11 sm:h-14 md:h-16 w-auto max-w-[120px] sm:max-w-[160px] object-contain">
             @else
-                <img src="{{ asset('assets/site/images/iuhm_logo.png') }}" alt="" style="height: 90px; object-fit: contain;">
+                <img src="{{ asset('assets/site/images/iuhm_logo.png') }}" alt="" class="h-11 sm:h-14 md:h-16 w-auto max-w-[120px] sm:max-w-[160px] object-contain">
             @endif
             @if(isset($project) && $project->logo2)
-                <img src="{{ asset('uploads/' . $project->logo2) }}" alt="" style="height: 90px; object-fit: contain;">
+                <img src="{{ asset('uploads/' . $project->logo2) }}" alt="" class="h-11 sm:h-14 md:h-16 w-auto max-w-[120px] sm:max-w-[160px] object-contain">
             @else
-                <img src="{{ asset('assets/site/images/indh_logo.png') }}" alt="" style="height: 90px; object-fit: contain;">
+                <img src="{{ asset('assets/site/images/indh_logo.png') }}" alt="" class="h-11 sm:h-14 md:h-16 w-auto max-w-[120px] sm:max-w-[160px] object-contain">
             @endif
             @if(isset($project) && $project->logo3)
-                <img src="{{ asset('uploads/' . $project->logo3) }}" alt="" style="height: 90px; object-fit: contain;">
+                <img src="{{ asset('uploads/' . $project->logo3) }}" alt="" class="h-11 sm:h-14 md:h-16 w-auto max-w-[120px] sm:max-w-[160px] object-contain">
             @else
-                <img src="{{ asset('assets/site/images/logo_zettat.png') }}" alt="" style="height: 90px; object-fit: contain;">
+                <img src="{{ asset('assets/site/images/logo_zettat.png') }}" alt="" class="h-11 sm:h-14 md:h-16 w-auto max-w-[120px] sm:max-w-[160px] object-contain">
             @endif
         </div>
 
@@ -496,7 +496,7 @@
                  x-transition:leave="ease-in duration-150"
                  x-transition:leave-start="opacity-100"
                  x-transition:leave-end="opacity-0"
-                 class="fixed inset-0 z-50 flex items-center justify-center p-3"
+                 class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-3"
                  style="z-index: 9999;">
                 <div class="absolute inset-0 bg-black/55" @click="showSubmitConfirm = false"></div>
 
@@ -507,7 +507,7 @@
                      x-transition:leave="ease-in duration-150"
                      x-transition:leave-start="opacity-100 scale-100"
                      x-transition:leave-end="opacity-0 scale-95"
-                     class="relative bg-white rounded-2xl shadow-xl w-full max-w-md"
+                     class="relative bg-white rounded-2xl shadow-xl w-full max-w-md my-auto max-h-[calc(100dvh-1.5rem)] overflow-y-auto"
                      @click.stop>
                     <div class="px-4 py-4 border-b flex items-center justify-between">
                         <h5 class="mb-0 font-bold text-gray-900 flex items-center gap-2">
@@ -537,6 +537,5 @@
                 </div>
             </div>
         @endif
-
 
 </div>

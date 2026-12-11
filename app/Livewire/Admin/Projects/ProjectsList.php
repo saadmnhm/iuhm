@@ -49,7 +49,7 @@ class ProjectsList extends Component
                 ],
 
         ];
-        $projects = Project_list::with('user')->withCount('formulaires')->paginate(10);
+        $projects = Project_list::with('user')->withCount('formulaires')->paginate(\App\Support\Params::perPage('compact', 10));
         return view('livewire.admin.projects.project_list', [
             'projects'        => $projects,
             'stats_card'       => $stats_card,

@@ -309,8 +309,8 @@
 
 {{-- Incomplete profile modal (non-dismissible) --}}
 @if($showProfileModal)
-<div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
+<div class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto p-4 bg-black/60" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white shadow-xl">
         <div class="p-6 border-b border-gray-100">
             <h5 id="profile-modal-title" class="text-lg font-bold flex items-center gap-2">
                 <i class="ri-information-line text-amber-500"></i>{{ $tr('Complétez votre profil', 'أكمل ملفك الشخصي') }}

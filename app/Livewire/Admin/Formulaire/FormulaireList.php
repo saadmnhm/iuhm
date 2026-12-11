@@ -113,12 +113,12 @@ class FormulaireList extends Component
             ->when($this->search, fn($q) => $q->where('title', 'like', "%{$this->search}%"))
             ->when($this->filterStatus !== '', fn($q) => $q->where('is_active', $this->filterStatus === 'active'))
             ->orderBy('sort_order')
-            ->paginate(10);
+            ->paginate(\App\Support\Params::perPage('compact', 10));
 
         $auditLogs = AdminActivityLog::where('subject_type', DynamicForm::class)
             ->with('user')
             ->latest()
-            ->paginate(15, ['*'], 'audit_page');
+            ->paginate(\App\Support\Params::perPage('default', 15), ['*'], 'audit_page');
 
         return view('livewire.admin.formulaire.formulaire-list', [
             'forms' => $forms,

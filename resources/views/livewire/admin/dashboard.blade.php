@@ -59,8 +59,8 @@
 
     {{-- Ticket creation modal (inside Livewire root div) --}}
     @if($showCreateTicketModal)
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true">
-        <div class="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
+    <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true">
+        <div class="my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white shadow-xl">
             <div class="p-6 border-b border-gray-100">
                 <h5 class="text-lg font-bold flex items-center gap-2">
                     <i class="ri-chat-3-line text-blue-600"></i>Ouvrir un ticket pour l'équipe de développement

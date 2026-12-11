@@ -71,7 +71,7 @@ class ContactManagement extends Component
             $query->where('is_read', true);
         }
 
-        $contacts = $query->latest()->paginate(15);
+        $contacts = $query->latest()->paginate(\App\Support\Params::perPage('default', 15));
 
         $stats_card = [
             [

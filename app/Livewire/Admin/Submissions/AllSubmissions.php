@@ -107,8 +107,8 @@ class AllSubmissions extends Component
 
     public function render()
     {
-        $submissions = $this->formulaireQuery()->paginate(15);
-        $ProjectsSubmissions = $this->projectQuery()->paginate(15, ['*'], 'projectPage');
+        $submissions = $this->formulaireQuery()->paginate(\App\Support\Params::perPage('default', 15));
+        $ProjectsSubmissions = $this->projectQuery()->paginate(\App\Support\Params::perPage('default', 15), ['*'], 'projectPage');
 
         $programmes  = ProjectsList::orderBy('project_name')->get(['id', 'project_name']);
         $formulaires = DynamicForm::orderBy('title')->get(['id', 'title']);
@@ -116,7 +116,7 @@ class AllSubmissions extends Component
         $addresses   = Candidat::whereNotNull('address')
                            ->select('address')->distinct()->orderBy('address')->pluck('address');
 
-        $weekStart = now()->startOfWeek();
+        $weekStart = now()->startOfWeek(match(\App\Support\Params::string('planning.calendar.week_start', 'monday')) { 'sunday' => \Carbon\Carbon::SUNDAY, 'saturday' => \Carbon\Carbon::SATURDAY, default => \Carbon\Carbon::MONDAY });
         $stats = [
             'total'          => DynamicFormSubmission::where('is_submitted', true)->count(),
             'draft'          => DynamicFormSubmission::where('status', 'draft')->count(),

@@ -10,6 +10,7 @@ use Livewire\WithPagination;
 class RhManagement extends Component
 {
     use WithPagination;
+    use \App\Livewire\Concerns\ChecksPermissions;
 
     public $search = '';
     public $statusFilter = 'all';
@@ -23,6 +24,7 @@ class RhManagement extends Component
 
     public function delete(int $id): void
     {
+        $this->ensureCan('rh', 'delete', 'employes');
         $emp = RhEmployee::findOrFail($id);
         AdminActivityLog::log('rh_employee_deleted', "Deleted RH employee: {$emp->nom} {$emp->prenom}", RhEmployee::class, $emp->id);
         $emp->delete();
@@ -51,7 +53,7 @@ class RhManagement extends Component
             $query->where('departement', $this->departementFilter);
         }
 
-        $employees = $query->latest()->paginate(12);
+        $employees = $query->latest()->paginate(\App\Support\Params::perPage('dense', 12));
 
         $statistics = [
             'total'    => RhEmployee::count(),

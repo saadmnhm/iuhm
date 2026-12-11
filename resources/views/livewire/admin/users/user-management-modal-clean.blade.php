@@ -68,7 +68,7 @@
 
                 <div class="flex min-h-full items-center justify-center p-4">
                 <div
-                    class="relative bg-white rounded-2xl shadow-xl w-full max-w-lg sm:max-w-2xl z-10 overflow-y-auto max-h-[90vh]"
+                    class="relative bg-white rounded-2xl shadow-xl w-full max-w-lg sm:max-w-2xl z-10 overflow-y-auto max-h-[calc(100dvh-2rem)]"
                     @click.stop
                     x-transition:enter="ease-out duration-200"
                     x-transition:enter-start="opacity-0 scale-95"

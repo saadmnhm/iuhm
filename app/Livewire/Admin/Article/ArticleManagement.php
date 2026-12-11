@@ -34,7 +34,7 @@ class ArticleManagement extends Component
             'title_ar'     => 'nullable|string|max:255',
             'excerpt'      => 'nullable|string|max:500',
             'content'      => 'required|string',
-            'newImage'     => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
+            'newImage'     => 'nullable|file|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.image_max_kb', 2048),
             'category'     => 'nullable|string|max:100',
             'tags_input'   => 'nullable|string|max:500',
             'is_published' => 'boolean',
@@ -151,7 +151,7 @@ class ArticleManagement extends Component
             $query->where('is_published', false);
         }
 
-        $posts = $query->latest()->paginate(12);
+        $posts = $query->latest()->paginate(\App\Support\Params::perPage('dense', 12));
 
 
 

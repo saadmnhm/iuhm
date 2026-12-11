@@ -335,9 +335,9 @@
             x-transition:leave="ease-in duration-150"
             x-transition:leave-start="opacity-100"
             x-transition:leave-end="opacity-0"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+            class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 bg-black/50"
         >
-            <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div class="my-auto bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
                 <div class="p-6 border-b border-slate-200 flex items-center justify-between">
                     <h2 class="text-xl font-bold" x-text="editMode ? 'Modifier le Média' : 'Nouveau Média'"></h2>
                     <button @click="open = false" class="text-slate-400 hover:text-slate-600">

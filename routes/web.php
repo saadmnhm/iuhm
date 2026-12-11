@@ -33,6 +33,9 @@ Route::get('/candidat', function () {
 
 Route::get('/__editor-harness', \App\Livewire\EditorHarness::class);
 
+// Official parameters console (short URL redirecting to the admin console)
+Route::redirect('/console/params', '/admin/console/params');
+
 // Public Routes (merged from site_iuhm)
 Route::post('locale/{locale}', [LocaleController::class, 'update'])->name('locale.update');
 
@@ -84,47 +87,55 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/console/users', \App\Livewire\Admin\User\UserManagement::class)->name('users.index')->middleware('module:users');
         Route::get('/candidats/{id}', \App\Livewire\Admin\Candidat\ShowCandidat::class)->name('candidats.show')->middleware('module:candidats');
-        Route::get('/candidats/{id}/edit', \App\Livewire\Admin\Candidat\EditCandidat::class)->name('candidats.edit')->middleware('module:candidats');
-        Route::get('/candidats/{id}/print/fiche_inscription', [PrintController::class, 'fiche_inscription'])->name('candidats.print.fiche_inscription')->middleware('module:candidats');
-        Route::post('/candidats/{id}/formation-review', [CandidatFormationReviewController::class, 'start'])->name('candidats.formation-review')->middleware('module:candidats');
-        Route::get('/candidats/{id}/project/{projectId}/print/avis_formation', [PrintController::class, 'avisformation'])->name('project.print.avis_formation')->middleware('module:candidats');
-        Route::get('/candidats/{id}/project/{projectId}/print/fiche_inscription', [PrintController::class, 'projectFicheInscription'])->name('project.print.fiche')->middleware('module:candidats');
-        Route::get('/candidats/{id}/project/{projectId}/print/agreement', [PrintController::class, 'projectAgreement'])->name('project.print.agreement')->middleware('module:candidats');
-        Route::get('/candidats/{id}/project/{projectId}/print/evaluation', [PrintController::class, 'projectEvaluation'])->name('project.print.evaluation')->middleware('module:candidats');
-        Route::get('/candidats/{id}/project/{projectId}/print/review', [PrintController::class, 'projectReview'])->name('project.print.review')->middleware('module:candidats');
-        Route::get('/candidats/{id}/project/{projectId}/print/folder', [PrintController::class, 'printFolder'])->name('project.print.folder')->middleware('module:candidats');
-        Route::get('/formulaire/submission/{id}/print', [PrintController::class, 'printFormulaire'])->name('formulaire.print.submission')->middleware('module:candidats');
-        Route::get('/console/users/create', \App\Livewire\Admin\Admin\CreateAdmin::class)->name('users.create')->middleware('module:users');
+        Route::get('/candidats/{id}/edit', \App\Livewire\Admin\Candidat\EditCandidat::class)->name('candidats.edit')->middleware('module:candidats:edit');
+        Route::get('/candidats/{id}/print/fiche_inscription', [PrintController::class, 'fiche_inscription'])->name('candidats.print.fiche_inscription')->middleware('module:candidats:print');
+        Route::post('/candidats/{id}/formation-review', [CandidatFormationReviewController::class, 'start'])->name('candidats.formation-review')->middleware('module:candidats:validate');
+        Route::get('/candidats/{id}/project/{projectId}/print/avis_formation', [PrintController::class, 'avisformation'])->name('project.print.avis_formation')->middleware('module:candidats:print');
+        Route::get('/candidats/{id}/project/{projectId}/print/fiche_inscription', [PrintController::class, 'projectFicheInscription'])->name('project.print.fiche')->middleware('module:candidats:print');
+        Route::get('/candidats/{id}/project/{projectId}/print/agreement', [PrintController::class, 'projectAgreement'])->name('project.print.agreement')->middleware('module:candidats:print');
+        Route::get('/candidats/{id}/project/{projectId}/print/evaluation', [PrintController::class, 'projectEvaluation'])->name('project.print.evaluation')->middleware('module:candidats:print');
+        Route::get('/candidats/{id}/project/{projectId}/print/review', [PrintController::class, 'projectReview'])->name('project.print.review')->middleware('module:candidats:print');
+        Route::get('/candidats/{id}/project/{projectId}/print/folder', [PrintController::class, 'printFolder'])->name('project.print.folder')->middleware('module:candidats:print');
+        Route::get('/formulaire/submission/{id}/print', [PrintController::class, 'printFormulaire'])->name('formulaire.print.submission')->middleware('module:candidats:print');
+        Route::get('/console/users/create', \App\Livewire\Admin\Admin\CreateAdmin::class)->name('users.create')->middleware('module:users:add');
         Route::get('/console/users/{id}', \App\Livewire\Admin\Admin\ShowAdmin::class)->name('users.show')->middleware('module:users');
-        Route::get('/console/users/{id}/edit', \App\Livewire\Admin\Admin\EditAdmin::class)->name('users.edit')->middleware('module:users');
+        Route::get('/console/users/{id}/edit', \App\Livewire\Admin\Admin\EditAdmin::class)->name('users.edit')->middleware('module:users:edit');
+        Route::get('/console/users/{id}/roles', \App\Livewire\Admin\User\UserRoleAssignment::class)->name('users.roles')->middleware('module:users:assign');
         Route::get('/console/addresses', \App\Livewire\Admin\Address\AddressManager::class)->name('addresses.index')->middleware('module:addresses');
         Route::get('/activity-logs', \App\Livewire\Admin\Logs\ActivityLogs::class)->name('activity.logs')->middleware('module:activity_logs');
         Route::get('/dev-tools', \App\Livewire\Admin\Tools\DevTools::class)->name('dev.tools')->middleware('module:dev_tools');
         Route::get('/rh', \App\Livewire\Admin\Rh\RhManagement::class)->name('rh.index')->middleware('module:rh');
-        Route::get('/rh/create', \App\Livewire\Admin\Rh\RhCreate::class)->name('rh.create')->middleware('module:rh');
-        Route::get('/rh/{id}/edit', \App\Livewire\Admin\Rh\RhEdit::class)->name('rh.edit')->middleware('module:rh');
+        Route::get('/rh/create', \App\Livewire\Admin\Rh\RhCreate::class)->name('rh.create')->middleware('module:rh:add');
+        Route::get('/rh/{id}/edit', \App\Livewire\Admin\Rh\RhEdit::class)->name('rh.edit')->middleware('module:rh:edit');
         Route::get('/rh/{id}', \App\Livewire\Admin\Rh\RhShow::class)->name('rh.show')->middleware('module:rh');
-        Route::get('/rh/{id}/print/attestation', [PrintController::class, 'rhAttestation'])->name('rh.print.attestation')->middleware('module:rh');
-        Route::get('/rh/{id}/print/fiche', [PrintController::class, 'rhFiche'])->name('rh.print.fiche')->middleware('module:rh');
-        Route::get('/rh/print/list', [PrintController::class, 'rhList'])->name('rh.print.list')->middleware('module:rh');
-        
+        Route::get('/rh/{id}/print/attestation', [PrintController::class, 'rhAttestation'])->name('rh.print.attestation')->middleware('module:rh:print');
+        Route::get('/rh/{id}/print/fiche', [PrintController::class, 'rhFiche'])->name('rh.print.fiche')->middleware('module:rh:print');
+        Route::get('/rh/print/list', [PrintController::class, 'rhList'])->name('rh.print.list')->middleware('module:rh:print');
+
         // Finance Module
         Route::get('/finance', \App\Livewire\Admin\Finance\FinanceDashboard::class)->name('finance.index')->middleware('module:finance');
-        Route::get('/finance/transaction/create', \App\Livewire\Admin\Finance\TransactionCreate::class)->name('finance.create')->middleware('module:finance');
-        Route::get('/finance/transaction/{id}/edit', \App\Livewire\Admin\Finance\TransactionEdit::class)->name('finance.edit')->middleware('module:finance');
+        Route::get('/finance/transaction/create', \App\Livewire\Admin\Finance\TransactionCreate::class)->name('finance.create')->middleware('module:finance:add');
+        Route::get('/finance/transaction/{id}/edit', \App\Livewire\Admin\Finance\TransactionEdit::class)->name('finance.edit')->middleware('module:finance:edit');
         Route::get('/finance/transaction/{id}', \App\Livewire\Admin\Finance\TransactionShow::class)->name('finance.show')->middleware('module:finance');
-        Route::get('/finance/charge/create', \App\Livewire\Admin\Finance\ChargeCreate::class)->name('finance.charges.create')->middleware('module:finance');
-        Route::get('/finance/transaction/{id}/print', [PrintController::class, 'financeTransaction'])->name('finance.print')->middleware('module:finance');
-        Route::get('/finance/report', [PrintController::class, 'financeReport'])->name('finance.report')->middleware('module:finance');
-        
+        Route::get('/finance/charge/create', \App\Livewire\Admin\Finance\ChargeCreate::class)->name('finance.charges.create')->middleware('module:finance:add');
+        Route::get('/finance/transaction/{id}/print', [PrintController::class, 'financeTransaction'])->name('finance.print')->middleware('module:finance:print');
+        Route::get('/finance/report', [PrintController::class, 'financeReport'])->name('finance.report')->middleware('module:finance:print');
+
         // Material Module
         Route::get('/material', \App\Livewire\Admin\Material\MaterialDashboard::class)->name('material.index')->middleware('module:material');
-        Route::get('/material/create', \App\Livewire\Admin\Material\MaterialCreate::class)->name('material.create')->middleware('module:material');
-        Route::get('/material/{id}/edit', \App\Livewire\Admin\Material\MaterialEdit::class)->name('material.edit')->middleware('module:material');
+        Route::get('/material/create', \App\Livewire\Admin\Material\MaterialCreate::class)->name('material.create')->middleware('module:material:add');
+        Route::get('/material/{id}/edit', \App\Livewire\Admin\Material\MaterialEdit::class)->name('material.edit')->middleware('module:material:edit');
         Route::get('/material/{id}', \App\Livewire\Admin\Material\MaterialShow::class)->name('material.show')->middleware('module:material');
-        Route::get('/material/{id}/print/fiche', [PrintController::class, 'materialFiche'])->name('material.print.fiche')->middleware('module:material');
-        Route::get('/material/print/inventory', [PrintController::class, 'materialInventory'])->name('material.print.inventory')->middleware('module:material');
+        Route::get('/material/{id}/print/fiche', [PrintController::class, 'materialFiche'])->name('material.print.fiche')->middleware('module:material:print');
+        Route::get('/material/print/inventory', [PrintController::class, 'materialInventory'])->name('material.print.inventory')->middleware('module:material:print');
         Route::get('/console/roles', \App\Livewire\Admin\Roles\RoleManagement::class)->name('roles.index')->middleware('module:gestion_roles');
+        Route::get('/console/roles/create', \App\Livewire\Admin\Roles\RoleForm::class)->name('roles.create')->middleware('module:gestion_roles:add');
+        Route::get('/console/roles/{id}/edit', \App\Livewire\Admin\Roles\RoleForm::class)->name('roles.edit')->middleware('module:gestion_roles:edit');
+        Route::get('/console/developer-notes', \App\Livewire\Admin\DeveloperNotes\DeveloperNoteManager::class)->name('developer-notes.index')->middleware('module:developer_notes');
+        // Centralized parameters console + audit center
+        Route::get('/console/params', \App\Livewire\Admin\Settings\ParamsManager::class)->name('params.index')->middleware('module:system_params');
+        Route::get('/console/params/export', [\App\Http\Controllers\Admin\ParamsController::class, 'export'])->name('params.export')->middleware('module:system_params:export');
+        Route::get('/console/audit-logs', \App\Livewire\Admin\Logs\AuditCenter::class)->name('audit.index')->middleware('module:activity_logs');
         Route::get('/my-submissions', \App\Livewire\Admin\Submissions\MyAssignedSubmissions::class)->name('my.submissions')->middleware('module:my_submissions');
         Route::get('/all-submissions', \App\Livewire\Admin\Submissions\AllSubmissions::class)->name('all.submissions')->middleware('module:all_submissions');
         Route::get('/console/association-parameters', \App\Livewire\Admin\Settings\AssociationParameters::class)->name('association.parameters')->middleware('module:association_parameters');
@@ -143,7 +154,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/media/publication', \App\Livewire\Admin\Publication\PublicationManagement::class)->name('publication.index')->middleware('module:publication');
         Route::get('/media/publication/{id}', \App\Livewire\Admin\Publication\PublicationForm::class)->name('publication.form')->middleware('module:publication');
         Route::get('/media/newsletters', \App\Livewire\Admin\Newsletter\NewsletterManagement::class)->name('newsletters.index')->middleware('module:blog');
-        Route::get('/media/contact', \App\Livewire\Admin\Contact\ContactManagement::class)->name('contact.index');
+        Route::get('/media/contact', \App\Livewire\Admin\Contact\ContactManagement::class)->name('contact.index')->middleware('module:contact');
         Route::get('/media', \App\Livewire\Admin\Media\MediaManagement::class)->name('media.index')->middleware('module:media');
         Route::get('/media/project', \App\Livewire\Admin\Project\ProjectManagement::class)->name('project.index')->middleware('module:project');
         Route::get('/media/project/{id}', \App\Livewire\Admin\Project\ProjectForm::class)->name('project.form')->middleware('module:project');
@@ -161,13 +172,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
         
         
         Route::get('/projects', App\Livewire\Admin\Projects\ProjectsList::class)->name('programe')->middleware('module:programe');
-        Route::get('/projects/create', App\Livewire\Admin\Projects\ProjectsCreate::class)->name('programe.create')->middleware('module:programe');
-        Route::get('/projects/edit/{id}', App\Livewire\Admin\Projects\ProjectsCreate::class)->name('programe.edit')->middleware('module:programe');
+        Route::get('/projects/create', App\Livewire\Admin\Projects\ProjectsCreate::class)->name('programe.create')->middleware('module:programe:add');
+        Route::get('/projects/edit/{id}', App\Livewire\Admin\Projects\ProjectsCreate::class)->name('programe.edit')->middleware('module:programe:edit');
         Route::get('/projects/submissions/{id}', App\Livewire\Admin\Projects\ProjectsSubmissions::class)->name('project.submissions')->middleware('module:programmes');
         Route::get('/projects/candidat/{id}/submissions/{projectId?}', \App\Livewire\Admin\Candidat\CandidatSubmissions::class)->name('candidat.submissions')->middleware('module:programmes');
-        Route::get('/projects/candidat/{id}/project/{projectId}/evaluation', \App\Livewire\Admin\Candidat\CandidatEvaluationCreate::class)->name('candidat.evaluation.create')->middleware('module:programmes');
-        Route::get('/projects/candidat/{candidatId}/submission/{id}/export-pdf', [\App\Http\Controllers\Admin\CandidatExportController::class, 'exportSingle'])->name('candidat.submission.export')->middleware('module:candidats');
-        Route::get('/projects/candidat/{id}/export-all-pdf', [\App\Http\Controllers\Admin\CandidatExportController::class, 'exportAll'])->name('candidat.export-all')->middleware('module:candidats');
+        Route::get('/projects/candidat/{id}/project/{projectId}/evaluation', \App\Livewire\Admin\Candidat\CandidatEvaluationCreate::class)->name('candidat.evaluation.create')->middleware('module:programmes:add');
+        Route::get('/projects/candidat/{candidatId}/submission/{id}/export-pdf', [\App\Http\Controllers\Admin\CandidatExportController::class, 'exportSingle'])->name('candidat.submission.export')->middleware('module:candidats:export');
+        Route::get('/projects/candidat/{id}/export-all-pdf', [\App\Http\Controllers\Admin\CandidatExportController::class, 'exportAll'])->name('candidat.export-all')->middleware('module:candidats:export');
        
         Route::get('/uploads/{path}/download', function ($path) {
             if (!Auth::guard('web')->check() && !Auth::guard('candidat')->check()) {
@@ -186,8 +197,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Dynamic Form Builder (Referential)
         Route::get('/console/formulaires', \App\Livewire\Admin\Formulaire\FormulaireList::class)->name('formulaires.index')->middleware('module:formulaires');
-        Route::get('/console/formulaires/create', \App\Livewire\Admin\Formulaire\FormulaireBuilder::class)->name('formulaires.create')->middleware('module:formulaires');
-        Route::get('/console/formulaires/{id}/edit', \App\Livewire\Admin\Formulaire\FormulaireBuilder::class)->name('formulaires.edit')->middleware('module:formulaires');
+        Route::get('/console/formulaires/create', \App\Livewire\Admin\Formulaire\FormulaireBuilder::class)->name('formulaires.create')->middleware('module:formulaires:add');
+        Route::get('/console/formulaires/{id}/edit', \App\Livewire\Admin\Formulaire\FormulaireBuilder::class)->name('formulaires.edit')->middleware('module:formulaires:edit');
         Route::get('/console/formulaires/submissions/{id}', \App\Livewire\Admin\Formulaire\FormulaireSubmissionDetail::class)->name('formulaires.submission.detail')->middleware('module:formulaires');
 
     });
@@ -274,7 +285,7 @@ Route::prefix('user')->name('user.')->group(function () {
         } catch (\Exception $e) {
             return back()->withErrors(['email' => 'Failed to send email: ' . $e->getMessage()]);
         }
-    })->middleware('throttle:6,1')->name('verification.send');
+    })->middleware('throttle:'.config('params.notifications.auth.verification_resend_throttle.value', 6).',1')->name('verification.send');
 
 });
 

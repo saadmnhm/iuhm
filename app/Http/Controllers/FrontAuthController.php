@@ -123,7 +123,7 @@ class FrontAuthController extends Controller
             'niveau_etude' => 'nullable|string|max:255',
             'specialite'   => 'nullable|string|max:255',
             'email'        => 'required|email|unique:candidat,email',
-            'password'     => 'required|min:6',
+            'password'     => 'required|min:' . \App\Support\Params::int('general.security.password_min_length', 6),
             'address_id'   => 'nullable|string',
             'address_other'=> 'nullable|string|max:500|required_if:address_id,other',
             'phone'        => 'nullable|digits_between:8,20',
@@ -207,7 +207,7 @@ class FrontAuthController extends Controller
         $request->validate([
             'token'                 => 'required',
             'email'                 => 'required|email',
-            'password'              => 'required|min:6|confirmed',
+            'password'              => 'required|min:' . \App\Support\Params::int('general.security.password_min_length', 6) . '|confirmed',
             'password_confirmation' => 'required',
         ]);
 

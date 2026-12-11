@@ -243,9 +243,9 @@
                 </div>
 
                 <template x-teleport="body">
-                    <div x-show="locationOpen" x-cloak @keydown.escape.window="locationOpen = false" class="fixed inset-0 z-[60] p-4" style="background: rgba(0,0,0,0.53);">
+                    <div x-show="locationOpen" x-cloak @keydown.escape.window="locationOpen = false" class="fixed inset-0 z-[60] overflow-y-auto p-4" style="background: rgba(0,0,0,0.53);">
                         <div class="flex min-h-full items-start justify-center py-6 md:py-10">
-                            <div class="w-full max-w-6xl bg-white rounded-2xl shadow-2xl max-h-[85vh] overflow-hidden flex flex-col" @click.outside="locationOpen = false">
+                            <div class="w-full max-w-6xl bg-white rounded-2xl shadow-2xl max-h-[calc(100dvh-3.5rem)] overflow-hidden flex flex-col" @click.outside="locationOpen = false">
                                 <div class="px-6 py-4 flex items-center justify-between shrink-0 border-b border-gray-100">
                                     <div>
                                         <h3 class="iuhm_title_2">Selectionner les Localisations</h3>
@@ -389,8 +389,8 @@
                     @enderror
 
                     <template x-teleport="body">
-                        <div x-show="open" x-cloak @keydown.escape.window="open = false" class="fixed inset-0 z-[60] flex items-center justify-center" style="background:rgba(0,0,0,0.45);">
-                            <div @click.outside="open = false" class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+                        <div x-show="open" x-cloak @keydown.escape.window="open = false" class="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto p-4" style="background:rgba(0,0,0,0.45);">
+                            <div @click.outside="open = false" class="my-auto bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto">
                                 <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
                                     <h3 class="font-semibold text-gray-800 flex items-center gap-2">
                                         <i class="ri-remixicon-line text-blue-500"></i> Choisir une Icone

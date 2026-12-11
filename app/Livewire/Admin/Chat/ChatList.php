@@ -42,7 +42,7 @@ class ChatList extends Component
                     ->latest()
                     ->limit(1)
             )
-            ->paginate(20);
+            ->paginate(\App\Support\Params::perPage('large', 20));
 
         // Attach unread count and last message
         $candidats->getCollection()->transform(function ($candidat) {

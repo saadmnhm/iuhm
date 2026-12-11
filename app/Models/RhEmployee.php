@@ -36,6 +36,6 @@ class RhEmployee extends Model
 
     public function scopeActive($query)
     {
-        return $query->where('status', 'active');
+        return $query->where('status', \App\Support\Params::string('hr.employee.active_status', 'active'));
     }
 }

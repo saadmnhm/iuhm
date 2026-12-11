@@ -70,7 +70,7 @@ class Apropos extends Component
             'title'   => 'required|string|max:255',
             'excerpt' => 'nullable|string|max:250',
             'content' => 'required|string',
-            'newImage'=> 'nullable|image|max:2048', // Max 2Mo
+            'newImage'=> 'nullable|image|max:' . \App\Support\Params::int('documents.upload.image_max_kb', 2048), // Max 2Mo
         ];
 
         $this->validate($rules);

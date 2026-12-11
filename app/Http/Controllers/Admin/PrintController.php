@@ -26,6 +26,20 @@ class PrintController extends Controller
             abort(404, 'Template impression introuvable.');
         }
 
+        // Centralized audit for every print/PDF generation.
+        $routeName = (string) ($request->route()?->getName() ?? '');
+        $module = match (true) {
+            str_starts_with($routeName, 'admin.finance') => 'finance',
+            str_starts_with($routeName, 'admin.rh') => 'rh',
+            str_starts_with($routeName, 'admin.material') => 'material',
+            default => 'candidats',
+        };
+        \App\Models\AuditLog::record($request->boolean('pdf') ? 'export' : 'print', "Impression générée : {$fileName}", [
+            'module' => $module,
+            'category' => 'documents',
+            'properties' => ['route' => $routeName, 'file' => $fileName, 'view' => $view, 'format' => $request->boolean('pdf') ? 'pdf' : 'html'],
+        ]);
+
         if ($request->boolean('pdf')) {
             $pdf = Pdf::loadView($view, $data);
             $pdf->setPaper($paper, $orientation);
@@ -197,7 +211,7 @@ class PrintController extends Controller
 
         $transactions = FinanceTransaction::with(['category'])
             ->where('caisse_id', $caisse->id)
-            ->where('status', 'valide')
+            ->when(\App\Support\Params::bool('finance.reports.report_validated_only', true), fn ($q) => $q->where('status', 'valide'))
             ->whereDate('date_transaction', '>=', $dateFrom)
             ->whereDate('date_transaction', '<=', $dateTo)
             ->orderBy('date_transaction')
@@ -296,7 +310,7 @@ class PrintController extends Controller
      */
     public function rhList(Request $request)
     {
-        $employees = RhEmployee::where('status', 'active')->orderBy('nom')->get();
+        $employees = RhEmployee::where('status', \App\Support\Params::string('hr.employee.active_status', 'active'))->orderBy('nom')->get();
         $association = \App\Models\AssociationParameter::getByCategory('general');
 
         return $this->renderPrintTemplate(

@@ -55,7 +55,7 @@ class ProjectManagement extends Component
             $query->where('is_published', false);
         }
 
-        $projects = $query->orderBy('sort_order')->orderBy('id', 'desc')->paginate(15);
+        $projects = $query->orderBy('sort_order')->orderBy('id', 'desc')->paginate(\App\Support\Params::perPage('default', 15));
 
         $stats_card = [
             'total' => [

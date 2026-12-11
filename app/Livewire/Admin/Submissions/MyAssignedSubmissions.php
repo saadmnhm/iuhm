@@ -50,7 +50,7 @@ class MyAssignedSubmissions extends Component
                 $query->where('review_status', $this->statusFilter);
             }
 
-            $items = $query->latest('reviewed_at')->paginate(12);
+            $items = $query->latest('reviewed_at')->paginate(\App\Support\Params::perPage('dense', 12));
         }
 
         return view('livewire.admin.submissions.my-assigned-submissions', compact('stats', 'items'))

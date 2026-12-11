@@ -58,7 +58,7 @@ class ArticleForm extends Component
             'title_ar' => 'nullable|string|max:255',
             'excerpt' => 'nullable|string|max:500',
             'content' => 'required|string',
-            'newImage' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'newImage' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.image_max_kb', 2048),
             'category' => 'nullable|string|max:100',
             'tags_input' => 'nullable|string|max:500',
             'is_published' => 'boolean',
