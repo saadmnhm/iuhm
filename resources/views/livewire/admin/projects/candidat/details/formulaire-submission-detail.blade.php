@@ -105,7 +105,7 @@
                                     @endforeach
                                 </div>
                             @else
-                                <div class="mt-1 flex items-start iuhm_input_div gap-2">
+                                <div class="mt-1 flex items-start iuhm_input_div gap-2" style=" height: auto; padding: 13px 12px; ">
                                     <p class="text-gray-900 flex-1">{{ $rawAnswer ?: 'N/A' }}</p>
                                     <button type="button"
                                             wire:click="openEditAnswerModal('field', '{{ $field->field_key }}', null, null, null, {{ json_encode((string) ($rawAnswer ?? '')) }})"
