@@ -86,7 +86,7 @@ class EditCandidat extends Component
         ];
 
         if ($this->password) {
-            $rules['password'] = 'min:6';
+            $rules['password'] = 'min:' . \App\Support\Params::int('general.security.password_min_length', 6);
         }
 
         return $rules;
@@ -192,7 +192,7 @@ class EditCandidat extends Component
                 ? (int) $customOrdersMap->get($form->id)->order
                 : $globalOrder;
 
-            $locked = (bool) (($sub?->is_submitted ?? false) || in_array($sub?->status, ['submitted', 'in_review', 'approved'], true));
+            $locked = (bool) (($sub?->is_submitted ?? false) || in_array($sub?->status, \App\Support\Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved']), true));
 
             $this->globalOrders[$form->id] = $globalOrder;
             $this->customOrders[$form->id] = $effectiveOrder;

@@ -12,6 +12,7 @@ use Livewire\WithPagination;
 class FinanceDashboard extends Component
 {
     use WithPagination;
+    use \App\Livewire\Concerns\ChecksPermissions;
 
     public $search = '';
     public $typeFilter = 'all';
@@ -27,6 +28,7 @@ class FinanceDashboard extends Component
 
     public function deleteTransaction(int $id): void
     {
+        $this->ensureCan('finance', 'delete', 'transactions');
         $t = FinanceTransaction::findOrFail($id);
         $t->delete();
         session()->flash('success', 'Transaction supprimée avec succès.');
@@ -34,6 +36,7 @@ class FinanceDashboard extends Component
 
     public function deleteCharge(int $id): void
     {
+        $this->ensureCan('finance', 'delete', 'charges');
         FinanceCharge::findOrFail($id)->delete();
         session()->flash('success', 'Charge supprimée avec succès.');
     }
@@ -96,7 +99,7 @@ class FinanceDashboard extends Component
             $transactionsQuery->whereDate('date_transaction', '<=', $this->dateTo);
         }
 
-        $transactions = $transactionsQuery->latest('date_transaction')->paginate(15);
+        $transactions = $transactionsQuery->latest('date_transaction')->paginate(\App\Support\Params::perPage('default', 15));
 
         $totalRevenue = FinanceTransaction::where('caisse_id', $caisse->id)->revenue()->valide()->sum('amount');
         $totalDepense = FinanceTransaction::where('caisse_id', $caisse->id)->depense()->valide()->sum('amount');

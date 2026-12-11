@@ -48,7 +48,7 @@ class EditAdmin extends Component
         ];
 
         if ($this->password) {
-            $rules['password'] = 'min:6';
+            $rules['password'] = 'min:' . \App\Support\Params::int('general.security.password_min_length', 6);
         }
 
         return $rules;
@@ -80,6 +80,7 @@ class EditAdmin extends Component
         }
 
         $user->update($data);
+        $user->syncRoleNames([$this->role]);
 
         session()->flash('success', 'User updated successfully!');
         return redirect()->route('admin.users.show', $user->id);

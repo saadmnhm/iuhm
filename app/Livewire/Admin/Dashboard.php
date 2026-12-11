@@ -25,13 +25,16 @@ class Dashboard extends Component
     public $ticketPriority = 'medium';
     public $ticketImage = null;
 
-    protected $rules = [
-        'ticketSubject'   => 'required|string|min:5|max:255',
-        'ticketMessage'   => 'required|string|min:10|max:2000',
-        'ticketImage'     => 'nullable|image|max:10240',
-        'ticketCategory'  => 'required|in:general,technical,account,form,bug,other',
-        'ticketPriority'  => 'required|in:low,medium,high,urgent',
-    ];
+    protected function rules(): array
+    {
+        return [
+            'ticketSubject'   => 'required|string|min:5|max:255',
+            'ticketMessage'   => 'required|string|min:10|max:2000',
+            'ticketImage'     => 'nullable|image|max:' . \App\Support\Params::int('documents.upload.attachment_max_kb', 10240),
+            'ticketCategory'  => 'required|in:general,technical,account,form,bug,other',
+            'ticketPriority'  => 'required|in:low,medium,high,urgent',
+        ];
+    }
 
     public function openCreateTicketModal()
     {

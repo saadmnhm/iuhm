@@ -64,19 +64,23 @@ abstract class BaseApiController
     /**
      * Get per_page from request with validation
      */
-    protected function getPerPage(Request $request, int $default = 15, int $max = 100): int
+    protected function getPerPage(Request $request, ?int $default = null, ?int $max = null): int
     {
+        $default ??= \App\Support\Params::int('general.api.per_page_default', 15);
+        $max ??= \App\Support\Params::int('general.api.per_page_max', 100);
         $perPage = (int) $request->query('per_page', $default);
-        return min(max($perPage, 1), $max);
+        return min(max($perPage, 1), max(1, $max));
     }
 
     /**
      * Get limit from request with validation (for non-paginated lists)
      */
-    protected function getLimit(Request $request, int $default = 10, int $max = 50): int
+    protected function getLimit(Request $request, ?int $default = null, ?int $max = null): int
     {
+        $default ??= \App\Support\Params::int('general.api.limit_default', 10);
+        $max ??= \App\Support\Params::int('general.api.limit_max', 50);
         $limit = (int) $request->query('limit', $default);
-        return min(max($limit, 1), $max);
+        return min(max($limit, 1), max(1, $max));
     }
 
     /**

@@ -33,7 +33,7 @@ class BlogList extends Component
             $query->where('category', $this->category);
         }
 
-        $posts = $query->latest('published_at')->paginate(9);
+        $posts = $query->latest('published_at')->paginate(\App\Support\Params::perPage('public', 9));
         $categories = BlogPost::published()->whereNotNull('category')
             ->select('category')->distinct()->pluck('category');
 

@@ -37,7 +37,7 @@ class MaterialEdit extends Component
             'date_garantie' => 'nullable|date',
             'numero_serie' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:2000',
-            'newPhotos.*' => 'nullable|file|max:10240',
+            'newPhotos.*' => 'nullable|file|max:' . \App\Support\Params::int('documents.upload.attachment_max_kb', 10240),
         ];
     }
 

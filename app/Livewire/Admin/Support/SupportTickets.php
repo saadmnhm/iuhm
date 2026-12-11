@@ -267,7 +267,7 @@ class SupportTickets extends Component
             $query->where('assigned_to', $this->assignedFilter);
         }
 
-        $tickets = $query->paginate(15);
+        $tickets = $query->paginate(\App\Support\Params::perPage('default', 15));
 
         $statistics = [
             'total' => (clone $base)->count(),

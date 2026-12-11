@@ -39,7 +39,7 @@ class ProjectsSubmissions extends Component
         
         // Completed submissions
         $completedSubmissions = DynamicFormSubmission::where('programe_id', $this->projectId)
-            ->whereIn('status', ['submitted', 'in_review', 'approved'])
+            ->whereIn('status', \App\Support\Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved']))
             ->count();
         
         // Draft submissions
@@ -69,7 +69,7 @@ class ProjectsSubmissions extends Component
             
             $completed = DynamicFormSubmission::where('programe_id', $this->projectId)
                 ->where('dynamic_form_id', $formulaire->id)
-                ->whereIn('status', ['submitted', 'in_review', 'approved'])
+                ->whereIn('status', \App\Support\Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved']))
                 ->count();
 
             
@@ -90,12 +90,12 @@ class ProjectsSubmissions extends Component
         
         // Recent submissions (last 7 days)
         $recentSubmissions = DynamicFormSubmission::where('programe_id', $this->projectId)
-            ->where('created_at', '>=', now()->subDays(7))
+            ->where('created_at', '>=', now()->subDays(\App\Support\Params::int('planning.calendar.recent_days', 7)))
             ->count();
         
         // Average completion time (in days)
         $avgCompletionTime = DynamicFormSubmission::where('programe_id', $this->projectId)
-            ->whereIn('status', ['submitted', 'in_review', 'approved'])
+            ->whereIn('status', \App\Support\Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved']))
             ->whereNotNull('submitted_at')
             ->selectRaw('AVG(DATEDIFF(submitted_at, created_at)) as avg_days')
             ->value('avg_days');
@@ -146,7 +146,7 @@ class ProjectsSubmissions extends Component
         // Apply status filter
         if ($this->filterStatus !== 'all') {
             if ($this->filterStatus === 'completed') {
-                $submissions->whereIn('status', ['submitted', 'in_review', 'approved']);
+                $submissions->whereIn('status', \App\Support\Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved']));
             } else {
                 $submissions->where('status', $this->filterStatus);
             }
@@ -209,7 +209,7 @@ class ProjectsSubmissions extends Component
             }
             
             $grouped[$key]->total++;
-            if (in_array($sub->status, ['submitted', 'in_review', 'approved'])) {
+            if (in_array($sub->status, \App\Support\Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved']))) {
                 $grouped[$key]->completed++;
             } else {
                 $grouped[$key]->draft++;

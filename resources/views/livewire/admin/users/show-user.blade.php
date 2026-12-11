@@ -35,4 +35,5 @@
             <div class="font-medium text-gray-800">{{ optional($user->created_at)->format('d/m/Y H:i') ?? '-' }}</div>
         </div>
     </div>
+@canAction('users', 'assign')<div class="mt-6"><a href="{{ route('admin.users.roles', $user->id) }}" wire:navigate class="inline-flex items-center gap-2 rounded-full bg-[#0f1d57] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#14256f]"><i class="ri-shield-user-line"></i> Attribuer les rôles</a></div>@endCanAction<div class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h3 class="text-sm font-extrabold uppercase tracking-[0.16em] text-[#0f1d57]">Historique d'audit</h3><div class="mt-2"><livewire:admin.audit.module-audit-history module="users" subject-type="App\Models\User" :subject-id="$user->id" /></div></div>
 </div>

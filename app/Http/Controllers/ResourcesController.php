@@ -25,7 +25,7 @@ class ResourcesController extends Controller
             });
         }
 
-        $deliverables = $query->paginate(9, ['*'], 'page', $page);
+        $deliverables = $query->paginate(\App\Support\Params::perPage('public', 9), ['*'], 'page', $page);
         $featuredDeliverable = $deliverables->first();
         $recentDeliverables = Publication::published()->orderByDesc('downloads_count')->limit(3)->get();
 

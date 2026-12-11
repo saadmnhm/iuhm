@@ -10,6 +10,7 @@ use Livewire\WithPagination;
 class MaterialDashboard extends Component
 {
     use WithPagination;
+    use \App\Livewire\Concerns\ChecksPermissions;
 
     public $search = '';
     public $categoryFilter = 'all';
@@ -28,6 +29,7 @@ class MaterialDashboard extends Component
 
     public function deleteMaterial(int $id): void
     {
+        $this->ensureCan('material', 'delete', 'materiel');
         Material::findOrFail($id)->delete();
         session()->flash('success', 'Matériel supprimé.');
     }
@@ -69,7 +71,7 @@ class MaterialDashboard extends Component
             $query->where('etat', $this->etatFilter);
         }
 
-        $materials = $query->latest()->paginate(12);
+        $materials = $query->latest()->paginate(\App\Support\Params::perPage('dense', 12));
 
         $statistics = [
             'total' => Material::count(),

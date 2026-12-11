@@ -54,7 +54,7 @@ class Support extends Component
     {
         $tickets = SupportTicket::where('candidat_id', Auth::guard('candidat')->id())
             ->latest()
-            ->paginate(10);
+            ->paginate(\App\Support\Params::perPage('compact', 10));
 
         return view('livewire.candidat.dashboard.support', [
             'tickets' => $tickets,

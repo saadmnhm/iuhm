@@ -109,7 +109,7 @@ abstract class SectionItemManagement extends Component
             $query->where('is_published', false);
         }
 
-        $items = $query->ordered()->paginate(12);
+        $items = $query->ordered()->paginate(\App\Support\Params::perPage('dense', 12));
 
         $stats = [
             'total' => [

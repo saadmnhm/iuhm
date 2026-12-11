@@ -47,7 +47,7 @@ class ShowCandidat extends Component
             ->where('subject_type', Candidat::class)
             ->where('subject_id', $this->candidat->id)
             ->latest()
-            ->take(25)
+            ->take(\App\Support\Params::int('students.candidat.recent_logs_limit', 25))
             ->get();
 
         $customOrders = CandidatFormulaireOrder::where('candidat_id', $this->candidat->id)

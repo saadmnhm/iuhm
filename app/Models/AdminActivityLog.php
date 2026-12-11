@@ -58,7 +58,7 @@ class AdminActivityLog extends Model
             'device' => static::getDeviceType($agent),
         ]);
 
-        return static::create([
+        $entry = static::create([
             'user_id' => auth()->id(),
             'action' => $action,
             'subject_type' => $subjectType,
@@ -68,6 +68,22 @@ class AdminActivityLog extends Model
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
+
+        // Dual-write to the centralized audit_logs table (best effort).
+        try {
+            AuditLog::record($action, $description, [
+                'module' => AuditLog::inferModule($action, $subjectType),
+                'category' => AuditLog::inferCategory($action, $subjectType),
+                'subject_type' => $subjectType,
+                'subject_id' => $subjectId,
+                'properties' => $properties,
+                'user_type' => auth('web')->check() ? 'web' : (auth('candidat')->check() ? 'candidat' : 'web'),
+                'user_id' => auth()->id(),
+            ]);
+        } catch (\Throwable) {
+        }
+
+        return $entry;
     }
 
     /**

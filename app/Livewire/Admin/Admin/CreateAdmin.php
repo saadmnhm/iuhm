@@ -25,7 +25,7 @@ class CreateAdmin extends Component
             'nom' => 'required|string|max:255',
             'prenom' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:6|confirmed',
+            'password' => 'required|min:' . \App\Support\Params::int('general.security.password_min_length', 6) . '|confirmed',
             'role' => ['required', 'string', 'in:' . implode(',', Role::pluck('name')->toArray())],
             'is_active' => 'boolean',
         ];

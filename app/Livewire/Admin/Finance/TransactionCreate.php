@@ -37,7 +37,7 @@ class TransactionCreate extends Component
             'beneficiaire' => 'nullable|string|max:255',
             'mode_paiement' => 'nullable|string|max:50',
             'status' => 'required|in:en_attente,valide,annule',
-            'attachments.*' => 'nullable|file|max:10240', // 10MB max
+            'attachments.*' => 'nullable|file|max:' . \App\Support\Params::int('documents.upload.attachment_max_kb', 10240), // 10MB max
         ];
     }
 

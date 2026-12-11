@@ -341,7 +341,7 @@ class UserManagement extends Component
                 'nom' => 'required|string|max:255',
                 'prenom' => 'nullable|string|max:255',
                 'email' => 'required|email|unique:users,email',
-                'password' => 'required|string|min:6|confirmed',
+                'password' => 'required|string|min:' . \App\Support\Params::int('general.security.password_min_length', 6) . '|confirmed',
                 'role' => 'required|exists:roles,name',
                 'phone' => [ 'required', 'string', 'regex:/^(?:\+212|0)([5-7])[0-9]{8}$/', ],
             ]);
@@ -372,7 +372,7 @@ class UserManagement extends Component
                 'prenom' => 'required|string|max:255',
                 'email' => 'required|email|unique:candidat,email',
                 'phone' => [ 'required', 'string', 'regex:/^(?:\+212|0)([5-7])[0-9]{8}$/', ],
-                'password' => 'required|string|min:6|confirmed',
+                'password' => 'required|string|min:' . \App\Support\Params::int('general.security.password_min_length', 6) . '|confirmed',
             ]);
 
             try {
@@ -431,7 +431,7 @@ class UserManagement extends Component
             $users = $queryAdmin
                 ->select(['id', 'nom', 'prenom', 'email', 'phone', 'role', 'is_active', 'created_at', 'updated_at'])
                 ->orderBy('id')
-                ->paginate(10, ['*'], 'adminsPage');
+                ->paginate(\App\Support\Params::perPage('compact', 10), ['*'], 'adminsPage');
 
             $queryCandidat = Candidat::query();
 
@@ -451,7 +451,7 @@ class UserManagement extends Component
             $candidat = $queryCandidat
                 ->select(['id', 'nom', 'prenom', 'email', 'phone', 'matricule', 'is_active', 'created_at', 'updated_at'])
                 ->orderBy('id')
-                ->paginate(10, ['*'], 'candidatsPage');
+                ->paginate(\App\Support\Params::perPage('compact', 10), ['*'], 'candidatsPage');
 
         return view('livewire.admin.users.user-management', [
             'users'      => $users,

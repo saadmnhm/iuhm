@@ -33,7 +33,7 @@ trait ManagesGallery
             'gallery' => 'array',
             'gallery.*' => 'nullable|string|max:2048',
             'newGallery' => 'array',
-            'newGallery.*' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'newGallery.*' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.image_max_kb', 2048),
         ];
     }
 

@@ -94,7 +94,7 @@ class ProjectDetail extends Component
                 ? (int) $customOrders->get($form->id)->order
                 : (int) $form->pivot->order;
 
-            $unlockOnStatus = $form->pivot->unlock_on_status ?? 'approved';
+            $unlockOnStatus = $form->pivot->unlock_on_status ?? \App\Support\Params::string('students.workflow.unlock_on_status', 'approved');
             $status = $submission?->status;
 
             $reviewer = $submission?->reviewed_by

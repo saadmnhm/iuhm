@@ -17,6 +17,11 @@ class RhCreate extends Component
     public $address, $gender, $date_naissance, $status = 'active', $notes;
     public $photo;
 
+    public function mount(): void
+    {
+        $this->status = \App\Support\Params::string('hr.employee.default_status', 'active');
+    }
+
     protected function rules()
     {
         return [
@@ -37,7 +42,7 @@ class RhCreate extends Component
             'date_naissance' => 'nullable|date',
             'status'       => 'required|in:active,inactive,en_conge,quitte',
             'notes'        => 'nullable|string|max:1000',
-            'photo'        => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
+            'photo'        => 'nullable|file|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.profile_max_kb', 5120),
         ];
     }
 

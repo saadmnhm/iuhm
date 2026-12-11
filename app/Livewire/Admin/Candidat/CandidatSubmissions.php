@@ -282,7 +282,7 @@ class CandidatSubmissions extends Component
             $this->dynamicSubmissions[$formulaire->id] = $programeFormulaires->get($formulaire->id) ?? collect();
 
             $count = $sub ? 1 : 0; 
-            $completed = $sub && in_array($sub->status, ['submitted', 'in_review', 'approved']) ? 1 : 0;
+            $completed = $sub && in_array($sub->status, \App\Support\Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved'])) ? 1 : 0;
 
             $submissionsByFormulaire[] = [
                 'id' => $formulaire->id,
@@ -302,7 +302,7 @@ class CandidatSubmissions extends Component
             $this->customOrders[$formulaire->id] = $effectiveOrder;
             $this->lockedOrders[$formulaire->id] = (bool) (
                 ($sub?->is_submitted ?? false)
-                || in_array($sub?->status, ['submitted', 'in_review', 'approved'], true)
+                || in_array($sub?->status, \App\Support\Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved']), true)
             );
 
             $attachedForm[] = [

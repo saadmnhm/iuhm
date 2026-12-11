@@ -42,7 +42,7 @@ class PageController extends Controller
 
     public function projects(): View
     {
-        $projects = Project::published()->ordered()->paginate(9)->withQueryString();
+        $projects = Project::published()->ordered()->paginate(\App\Support\Params::perPage('public', 9))->withQueryString();
         $page = Page::where('slug', 'projects')->published()->first();
 
         return view('livewire.site.projects.index', compact('projects', 'page'));

@@ -103,7 +103,7 @@ class BroadcastMessage extends Component
     {
         $broadcasts = AdminBroadcast::with('admin')
             ->latest()
-            ->paginate(15);
+            ->paginate(\App\Support\Params::perPage('default', 15));
 
         $candidats = Candidat::select('id', 'nom', 'prenom', 'email', 'matricule')
             ->when($this->search, fn($q) =>
@@ -115,7 +115,7 @@ class BroadcastMessage extends Component
                 )
             )
             ->orderBy('nom')
-            ->limit(50)
+            ->limit(\App\Support\Params::int('notifications.broadcast.candidate_limit', 50))
             ->get();
 
         return view('livewire.admin.chat.broadcast-message', [

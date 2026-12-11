@@ -33,6 +33,16 @@
                         <i class="ri-shield-user-line mr-1"></i> Gestion des Rôles
                     </a>
                     @endcanmodule
+                    @canmodule('system_params')
+                    <a wire:navigate href="{{ route('admin.params.index') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.params*') ? 'bg-[#DCFCE7] font-medium' : '' }}">
+                        <i class="ri-settings-5-line mr-1"></i> Paramètres Système
+                    </a>
+                    @endcanmodule
+                    @canmodule('activity_logs')
+                    <a wire:navigate href="{{ route('admin.audit.index') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.audit*') ? 'bg-[#DCFCE7] font-medium' : '' }}">
+                        <i class="ri-history-line mr-1"></i> Journal d'audit
+                    </a>
+                    @endcanmodule
                     @canmodule('history_audit')
                     <a wire:navigate href="{{ route('admin.history.audit') }}" 
                         class="flex items-center gap-3 px-4 py-3 rounded-lg transition {{ request()->routeIs('admin.history.audit') ? 'bg-white/20' : 'hover:bg-white/10' }}">
@@ -113,7 +123,7 @@
             @endif
             @if(request()->is('admin/projects/*') || request()->is('admin/projects') )
 
-                @canmodule('projects')
+                @canmodule('programe')
                     <a wire:navigate href="{{ route('admin.programe') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.projects*') ? 'bg-[#DCFCE7]' : '' }}">
                         <i class="ri-folder-line mr-1"></i> Projets
                     </a>                    

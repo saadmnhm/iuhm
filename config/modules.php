@@ -33,6 +33,10 @@ return [
             'label' => 'Paramètres Association',
             'icon' => 'ri-settings-3-line',
         ],
+        'system_params' => [
+            'label' => 'Paramètres Système',
+            'icon' => 'ri-settings-5-line',
+        ],
 
         // ── Beneficiaries & Forms ───────────────────────────────
         'candidats' => [

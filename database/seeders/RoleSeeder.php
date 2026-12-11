@@ -46,15 +46,21 @@ class RoleSeeder extends Seeder
             'formulaires',
             'activity_logs',
             'blog',
+            'system_params',
         ];
 
         foreach ($adminModules as $module) {
+            // Legacy wildcard row (category/action NULL = all actions of the module).
             RolePermission::withTrashed()->updateOrCreate(
                 [
                     'role_name'  => 'admin',
                     'module_key' => $module,
+                    'category'   => null,
+                    'action'     => null,
                 ],
                 [
+                    'scope_type' => null,
+                    'scope_value' => null,
                     'deleted_at' => null,
                 ]
             );

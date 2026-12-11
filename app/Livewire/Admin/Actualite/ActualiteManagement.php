@@ -36,7 +36,7 @@ class ActualiteManagement extends Component
             'excerpt_ar'   => 'nullable|string|max:500',
             'content'      => 'required|string',
             'content_ar'   => 'nullable|string',
-            'file'         => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
+            'file'         => 'nullable|file|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.image_max_kb', 2048),
             'category'     => 'nullable|string|max:100',
             'tags_input'   => 'nullable|string|max:500',
             'is_published' => 'boolean',
@@ -83,7 +83,7 @@ class ActualiteManagement extends Component
             $query->where('category', $this->categoryFilter);
         }
 
-        $newsItems = $query->latest()->paginate(15);
+        $newsItems = $query->latest()->paginate(\App\Support\Params::perPage('default', 15));
 
 
         $stats_card = [

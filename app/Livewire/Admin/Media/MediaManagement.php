@@ -52,7 +52,7 @@ class MediaManagement extends Component
             'category' => 'nullable|string|max:100',
             'tags' => 'nullable|string|max:500',
             'is_public' => 'boolean',
-            'file' => $this->editMode ? 'nullable|file|max:51200' : 'required|file|max:51200',
+            'file' => $this->editMode ? 'nullable|file|max:' . \App\Support\Params::int('documents.upload.media_max_kb', 51200) : 'required|file|max:' . \App\Support\Params::int('documents.upload.media_max_kb', 51200),
         ];
     }
 

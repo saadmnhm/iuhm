@@ -62,7 +62,7 @@ class SectionController extends Controller
             $query->where('category', $category);
         }
 
-        $items = $query->paginate(9)->withQueryString();
+        $items = $query->paginate(\App\Support\Params::perPage('public', 9))->withQueryString();
 
         $categories = SectionItem::query()
             ->section($section)

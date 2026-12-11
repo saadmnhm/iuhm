@@ -117,4 +117,5 @@
             @endif
         </div>
     </div>
+<div class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h3 class="text-sm font-extrabold uppercase tracking-[0.16em] text-[#0f1d57]">Historique d'audit</h3><div class="mt-2"><livewire:admin.audit.module-audit-history module="rh" subject-type="App\Models\RhEmployee" :subject-id="$employee->id" /></div></div>
 </div>

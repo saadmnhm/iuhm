@@ -17,7 +17,7 @@ class CandidatVerifyEmail extends VerifyEmail
     {
         return URL::temporarySignedRoute(
             'user.verification.verify',
-            Carbon::now()->addMinutes(Config::get('auth.verification.expire', 120)),
+            Carbon::now()->addMinutes(Config::get('auth.verification.expire', \App\Support\Params::int('notifications.auth.verification_expire_minutes', 60))),
             [
                 'id'   => $notifiable->getKey(),
                 'hash' => sha1($notifiable->getEmailForVerification()),
@@ -33,7 +33,7 @@ class CandidatVerifyEmail extends VerifyEmail
         $url        = $this->verificationUrl($notifiable);
         $locale     = session('locale', app()->getLocale());
         $isAr       = $locale === 'ar';
-        $expiresIn  = Config::get('auth.verification.expire', 60);
+        $expiresIn  = Config::get('auth.verification.expire', \App\Support\Params::int('notifications.auth.verification_expire_minutes', 60));
 
         return (new MailMessage)
             ->subject($isAr ? 'تأكيد البريد الإلكتروني — IUHM' : 'Vérifiez votre adresse email — IUHM')
