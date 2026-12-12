@@ -43,7 +43,7 @@
                         $developerNotesUnread = \App\Models\DeveloperNote::unreadCountFor(auth()->user());
                     @endphp
                     <a wire:navigate href="{{ route('admin.developer-notes.index') }}" class="flex items-center justify-between gap-3 px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.developer-notes*') ? 'bg-[#DCFCE7] font-medium' : '' }}">
-                        <span><i class="ri-sticky-note-line mr-1"></i> Notes développeur</span>
+                        <span><i class="ri-sticky-note-line mr-1"></i> Nouveautés de l'application</span>
                         @if($developerNotesUnread > 0)
                             <span class="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{{ $developerNotesUnread > 99 ? '99+' : $developerNotesUnread }}</span>
                         @endif
