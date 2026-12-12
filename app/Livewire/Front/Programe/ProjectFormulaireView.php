@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use App\Services\ProjectEligibilityService;
+use App\Support\DynamicFormTableMath;
 use Livewire\Attributes\On;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -345,14 +346,14 @@ class ProjectFormulaireView extends Component
 
     public function getTableTotal(string $tableKey, string $columnKey): float
     {
-        $tables = \App\Support\DynamicFormTableMath::tablesFor($this->formulaire);
+        $tables = DynamicFormTableMath::tablesFor($this->formulaire);
         $table = $tables->get($tableKey);
 
         if (! $table) {
             return 0.0;
         }
 
-        return \App\Support\DynamicFormTableMath::total($table, $columnKey, $this->tableData, $tables);
+        return DynamicFormTableMath::total($table, $columnKey, $this->tableData, $tables);
     }
 
     protected function validateCurrentStep()
@@ -715,6 +716,7 @@ class ProjectFormulaireView extends Component
             'totalSteps' => $totalSteps,
             'project' => $project,
             'form' => $this->formulaire,
+            'allTables' => DynamicFormTableMath::tablesFor($this->formulaire),
         ])->layout('layouts.app', ['title' => $this->project->project_name . ' - ' . $formTitle]);
     }
 }
