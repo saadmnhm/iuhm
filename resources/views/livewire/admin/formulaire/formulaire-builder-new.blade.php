@@ -345,7 +345,17 @@
                                                             <div class="space-y-1.5">
                                                                 @foreach($table->fixedRows->sortBy('sort_order') as $row)
                                                                     <div class="flex items-center justify-between rounded-[12px] bg-white px-3 py-2 shadow-sm">
-                                                                        <span class="text-xs font-semibold text-slate-700">{{ $row->label }}</span>
+                                                                        <span class="flex items-center gap-2 text-xs font-semibold text-slate-700" style="padding-inline-start: {{ (int) $row->indent * 14 }}px">
+                                                                            @if($row->is_heading)
+                                                                                <span class="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-700">Groupe</span>
+                                                                            @elseif($row->isComputed())
+                                                                                <span class="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-indigo-700">Calculée</span>
+                                                                            @endif
+                                                                            <span>{{ $row->label }}</span>
+                                                                            @if($row->isComputed())
+                                                                                <span class="text-[10px] font-normal text-slate-400">← {{ $row->sourceTableKey() }} ({{ $row->totalSign() < 0 ? '−' : '+' }})</span>
+                                                                            @endif
+                                                                        </span>
                                                                         <div class="flex items-center gap-1">
                                                                             <button type="button" @click="showRowModal = true; $wire.openRowModal({{ $table->id }}, {{ $row->id }})" class="rounded-full p-1 text-[#0f1d57] transition hover:bg-slate-100"><i class="ri-edit-line text-xs"></i></button>
                                                                             <button type="button" wire:click="deleteRow({{ $row->id }})" wire:confirm="Supprimer cette ligne ?" class="rounded-full p-1 text-rose-500 transition hover:bg-slate-100"><i class="ri-delete-bin-line text-xs"></i></button>
@@ -356,6 +366,80 @@
                                                         @else
                                                             <p class="text-xs text-slate-400">Aucune ligne fixe définie.</p>
                                                         @endif
+
+                                                        <div class="mt-3 rounded-[14px] border border-dashed border-slate-200 bg-white p-3">
+                                                            <p class="text-[11px] font-bold text-slate-500">Ajout rapide — un libellé par ligne</p>
+                                                            <p class="text-[10px] text-slate-400">Préfixez avec <span class="font-bold">+</span> ou <span class="font-bold">-</span> pour une sous-ligne indentée.</p>
+                                                            <textarea wire:model="bulkRows" rows="3" class="mt-2 w-full rounded-2xl iuhm_input text-xs" placeholder="رقم المعاملات&#10;+ المبيعات&#10;+ خدمات&#10;دعم&#10;مداخيل مالية"></textarea>
+                                                            <div class="mt-2 flex justify-end">
+                                                                <button type="button" wire:click="addRowsBulk({{ $table->id }})" class="rounded-full bg-[#0f1d57] px-4 py-1.5 text-xs font-bold text-white">Ajouter les lignes</button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                @endif
+
+                                                {{-- Live preview --}}
+                                                @if($table->columns->isNotEmpty())
+                                                    <div class="mt-4 border-t border-slate-200 pt-3">
+                                                        <span class="text-xs font-black uppercase tracking-[0.14em] text-slate-400">Aperçu</span>
+                                                        <div class="mt-2 overflow-x-auto rounded-[14px] border border-slate-200 bg-white">
+                                                            <table class="w-full min-w-[420px] text-[11px]">
+                                                                <thead>
+                                                                    <tr class="bg-[#0f1d57] text-white">
+                                                                        @if(!$table->has_dynamic_rows && $table->fixedRows->isNotEmpty())
+                                                                            <th class="px-2 py-1.5 text-start font-bold">{{ $table->row_header }}</th>
+                                                                        @endif
+                                                                        @foreach($table->columns->sortBy('sort_order') as $col)
+                                                                            <th class="px-2 py-1.5 text-center font-bold">{{ $col->header }}</th>
+                                                                        @endforeach
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    @if(!$table->has_dynamic_rows && $table->fixedRows->isNotEmpty())
+                                                                        @foreach($table->fixedRows->sortBy('sort_order') as $ri => $row)
+                                                                            @if($row->is_heading)
+                                                                                <tr class="bg-amber-50">
+                                                                                    <td colspan="{{ $table->columns->count() + 1 }}" class="px-2 py-1.5 font-bold text-amber-800" style="padding-inline-start: {{ 8 + (int) $row->indent * 14 }}px">• {{ $row->label }}</td>
+                                                                                </tr>
+                                                                            @else
+                                                                                <tr class="border-t border-slate-100">
+                                                                                    <td class="px-2 py-1.5 font-semibold text-slate-700" style="padding-inline-start: {{ 8 + (int) $row->indent * 14 }}px">{{ $row->label }}</td>
+                                                                                    @foreach($table->columns->sortBy('sort_order') as $col)
+                                                                                        <td class="px-2 py-1.5 text-center text-slate-400">
+                                                                                            @if($row->isComputed())
+                                                                                                {{ number_format(\App\Support\DynamicFormTableMath::rowValue($table, $row, (int) $ri, $col->column_key, [], $allTables), 2) }}
+                                                                                            @else
+                                                                                                —
+                                                                                            @endif
+                                                                                        </td>
+                                                                                    @endforeach
+                                                                                </tr>
+                                                                            @endif
+                                                                        @endforeach
+                                                                    @else
+                                                                        @for($r = 0; $r < (int) $table->min_rows; $r++)
+                                                                            <tr class="border-t border-slate-100">
+                                                                                @foreach($table->columns as $col)
+                                                                                    <td class="px-2 py-1.5 text-center text-slate-300">—</td>
+                                                                                @endforeach
+                                                                            </tr>
+                                                                        @endfor
+                                                                    @endif
+                                                                    @if($table->has_total_row)
+                                                                        <tr class="bg-emerald-50 font-bold text-emerald-900">
+                                                                            <td class="px-2 py-1.5" style="padding-inline-start: 8px">{{ $table->total_label ?: 'Total' }}</td>
+                                                                            @foreach($table->columns->sortBy('sort_order') as $col)
+                                                                                <td class="px-2 py-1.5 text-center">
+                                                                                    @if($col->is_totaled || $table->hasComputedRows())
+                                                                                        {{ number_format(\App\Support\DynamicFormTableMath::total($table, $col->column_key, [], $allTables), 2) }}
+                                                                                    @endif
+                                                                                </td>
+                                                                            @endforeach
+                                                                        </tr>
+                                                                    @endif
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
                                                     </div>
                                                 @endif
                                             </div>
@@ -580,6 +664,16 @@
                         <input type="text" wire:model.blur="tableForm.title_ar" class="w-full rounded-2xl iuhm_input" placeholder="نوع الخدمة">
                     </div>
 
+                    <div>
+                        <label class="mb-2 block text-sm font-bold text-slate-700">En-tête de la 1ère colonne <span class="font-normal text-slate-400">(optionnel)</span></label>
+                        <input type="text" wire:model.blur="tableForm.row_header" class="w-full rounded-2xl iuhm_input" placeholder="Ex : Postes / Intitulé">
+                        <p class="mt-1 text-xs text-slate-400">Titre affiché au-dessus des libellés de lignes fixes.</p>
+                    </div>
+                    <div dir="rtl">
+                        <label class="mb-2 block text-sm font-bold text-slate-700">عنوان العمود الأول <span class="font-normal text-slate-400">(اختياري)</span></label>
+                        <input type="text" wire:model.blur="tableForm.row_header_ar" class="w-full rounded-2xl iuhm_input" placeholder="مثال : المداخل / النفقات">
+                    </div>
+
                         
                     
 
@@ -599,6 +693,17 @@
                             </label>
                         </div>
                     </div>
+
+                    @if($tableForm['has_total_row'])
+                        <div>
+                            <label class="mb-2 block text-sm font-bold text-slate-700">Libellé du total</label>
+                            <input type="text" wire:model.blur="tableForm.total_label" class="w-full rounded-2xl iuhm_input" placeholder="Ex : Total des recettes">
+                        </div>
+                        <div dir="rtl">
+                            <label class="mb-2 block text-sm font-bold text-slate-700">تسمية المجموع</label>
+                            <input type="text" wire:model.blur="tableForm.total_label_ar" class="w-full rounded-2xl iuhm_input" placeholder="مثال : مجموع المداخل">
+                        </div>
+                    @endif
 
                     <div x-show="tableHasDynamicRows">
                         <label class="mb-2 block text-sm font-bold text-slate-700">Nombre minimum de lignes</label>
@@ -725,6 +830,57 @@
                         <label class="mb-2 block text-sm font-bold text-slate-700">التسمية (العربية)</label>
                         <input type="text" wire:model.blur="rowForm.label_ar" class="w-full rounded-2xl iuhm_input" placeholder="أدخل عنوان السطر">
                     </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-bold text-slate-700">Type de ligne</label>
+                        <select wire:model.live="rowForm.type" class="w-full rounded-[18px] iuhm_input">
+                            <option value="input">Saisie (valeurs par année)</option>
+                            <option value="heading">En-tête de groupe (sans saisie)</option>
+                            <option value="computed">Calculée depuis un autre tableau</option>
+                        </select>
+                        @error('rowForm.type') <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-bold text-slate-700">Niveau d'indentation</label>
+                        <select wire:model="rowForm.indent" class="w-full rounded-[18px] iuhm_input">
+                            <option value="0">0 — Principal</option>
+                            <option value="1">1 — Sous-ligne</option>
+                            <option value="2">2 — Sous-sous-ligne</option>
+                        </select>
+                    </div>
+
+                    @if($rowForm['type'] === 'computed')
+                        <div class="lg:col-span-2 rounded-3xl border border-indigo-100 bg-indigo-50/60 p-4">
+                            <p class="text-sm font-black text-indigo-900">Ligne calculée</p>
+                            <p class="mb-3 text-xs text-indigo-700">La valeur de cette ligne reprend le total d'un autre tableau pour chaque colonne portant la même clé.</p>
+
+                            <div class="grid gap-3 sm:grid-cols-3">
+                                <div class="sm:col-span-1">
+                                    <label class="mb-1 block text-xs font-bold text-slate-700">Tableau source</label>
+                                    <select wire:model="rowForm.source_table_key" class="w-full rounded-[18px] iuhm_input">
+                                        <option value="">— Choisir —</option>
+                                        @foreach($formTables as $sourceTable)
+                                            @if((int) $sourceTable->id !== (int) $editingTableId)
+                                                <option value="{{ $sourceTable->table_key }}">{{ $sourceTable->title }}</option>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                    @error('rowForm.source_table_key') <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
+                                </div>
+                                <div>
+                                    <label class="mb-1 block text-xs font-bold text-slate-700">Coefficient</label>
+                                    <input type="number" step="0.01" wire:model.blur="rowForm.multiplier" class="w-full rounded-2xl iuhm_input" placeholder="1">
+                                </div>
+                                <div>
+                                    <label class="mb-1 block text-xs font-bold text-slate-700">Signe dans le total</label>
+                                    <select wire:model="rowForm.total_sign" class="w-full rounded-[18px] iuhm_input">
+                                        <option value="1">+ (additionner)</option>
+                                        <option value="-1">− (soustraire)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="flex items-center justify-end gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4 lg:px-7">

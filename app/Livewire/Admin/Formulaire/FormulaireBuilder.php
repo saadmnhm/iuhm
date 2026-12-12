@@ -8,6 +8,7 @@ use App\Models\DynamicFormField;
 use App\Models\DynamicFormTable;
 use App\Models\DynamicFormTableColumn;
 use App\Models\DynamicFormTableRow;
+use App\Support\DynamicFormTableMath;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -82,8 +83,12 @@ class FormulaireBuilder extends Component
         'title' => '',
         'title_ar' => '',
         'table_key' => '',
+        'row_header' => '',
+        'row_header_ar' => '',
         'has_dynamic_rows' => false,
         'has_total_row' => false,
+        'total_label' => '',
+        'total_label_ar' => '',
         'min_rows' => 1,
         'max_rows' => 20,
         'sort_order' => 0,
@@ -111,8 +116,14 @@ class FormulaireBuilder extends Component
         'id' => null,
         'label' => '',
         'label_ar' => '',
+        'type' => 'input', // input, heading, computed
+        'indent' => 0,
+        'source_table_key' => '',
+        'multiplier' => 1,
+        'total_sign' => 1,
         'sort_order' => 0,
     ];
+    public string $bulkRows = '';
 
     // Icon list
     public array $availableIcons = [
@@ -593,8 +604,12 @@ class FormulaireBuilder extends Component
                 'title' => $table->title,
                 'title_ar' => $table->title_ar ?? '',
                 'table_key' => $table->table_key,
+                'row_header' => $table->row_header ?? '',
+                'row_header_ar' => $table->row_header_ar ?? '',
                 'has_dynamic_rows' => $table->has_dynamic_rows,
                 'has_total_row' => $table->has_total_row,
+                'total_label' => $table->total_label ?? '',
+                'total_label_ar' => $table->total_label_ar ?? '',
                 'min_rows' => $table->min_rows,
                 'max_rows' => $table->max_rows,
                 'sort_order' => $table->sort_order,
@@ -607,8 +622,12 @@ class FormulaireBuilder extends Component
                 'title' => '',
                 'title_ar' => '',
                 'table_key' => '',
+                'row_header' => '',
+                'row_header_ar' => '',
                 'has_dynamic_rows' => false,
                 'has_total_row' => false,
+                'total_label' => '',
+                'total_label_ar' => '',
                 'min_rows' => 1,
                 'max_rows' => 20,
                 'sort_order' => max($maxSort, $fieldMaxSort) + 1,
@@ -642,8 +661,12 @@ class FormulaireBuilder extends Component
                 'title' => $this->tableForm['title'],
                 'title_ar' => $this->tableForm['title_ar'] ?: null,
                 'table_key' => $this->tableForm['table_key'],
+                'row_header' => $this->tableForm['row_header'] ?: null,
+                'row_header_ar' => $this->tableForm['row_header_ar'] ?: null,
                 'has_dynamic_rows' => $this->tableForm['has_dynamic_rows'],
                 'has_total_row' => $this->tableForm['has_total_row'],
+                'total_label' => $this->tableForm['total_label'] ?: null,
+                'total_label_ar' => $this->tableForm['total_label_ar'] ?: null,
                 'min_rows' => $this->tableForm['min_rows'],
                 'max_rows' => $this->tableForm['max_rows'],
                 'sort_order' => $this->tableForm['sort_order'],
@@ -806,6 +829,11 @@ class FormulaireBuilder extends Component
                 'id' => $row->id,
                 'label' => $row->label,
                 'label_ar' => $row->label_ar ?? '',
+                'type' => $row->is_heading ? 'heading' : ($row->isComputed() ? 'computed' : 'input'),
+                'indent' => (int) $row->indent,
+                'source_table_key' => $row->sourceTableKey() ?? '',
+                'multiplier' => $row->multiplier(),
+                'total_sign' => $row->totalSign(),
                 'sort_order' => $row->sort_order,
             ];
         } else {
@@ -814,6 +842,11 @@ class FormulaireBuilder extends Component
                 'id' => null,
                 'label' => '',
                 'label_ar' => '',
+                'type' => 'input',
+                'indent' => 0,
+                'source_table_key' => '',
+                'multiplier' => 1,
+                'total_sign' => 1,
                 'sort_order' => $maxSort + 1,
             ];
         }
@@ -825,12 +858,29 @@ class FormulaireBuilder extends Component
     {
         $this->validate([
             'rowForm.label' => 'required|string|max:255',
+            'rowForm.type' => 'required|in:input,heading,computed',
+            'rowForm.indent' => 'nullable|integer|min:0|max:5',
+            'rowForm.source_table_key' => 'required_if:rowForm.type,computed|nullable|string',
+            'rowForm.multiplier' => 'nullable|numeric',
+            'rowForm.total_sign' => 'nullable|in:-1,1',
         ]);
+
+        $type = $this->rowForm['type'];
+        $calculation = $type === 'computed'
+            ? [
+                'source_table_key' => $this->rowForm['source_table_key'],
+                'multiplier' => (float) ($this->rowForm['multiplier'] ?: 1),
+            ]
+            : null;
 
         $data = [
             'dynamic_form_table_id' => $this->editingTableId,
             'label' => $this->rowForm['label'],
             'label_ar' => $this->rowForm['label_ar'] ?: null,
+            'is_heading' => $type === 'heading',
+            'indent' => (int) ($this->rowForm['indent'] ?? 0),
+            'calculation' => $calculation,
+            'total_sign' => (int) ($this->rowForm['total_sign'] ?? 1) === -1 ? -1 : 1,
             'sort_order' => $this->rowForm['sort_order'],
         ];
 
@@ -843,6 +893,54 @@ class FormulaireBuilder extends Component
         $this->showRowModal = false;
         $this->dispatch('close-row-modal');
         $this->dispatch('alert', type: 'success', title: 'Sauvegardé', message: 'Ligne sauvegardée.');
+    }
+
+    /**
+     * Add several fixed rows at once, one label per line.
+     * A line starting with "+" or "-" is stored as an indented sub-item.
+     */
+    public function addRowsBulk($tableId)
+    {
+        $tableId = (int) $tableId;
+        $labels = preg_split('/\r\n|\r|\n/', $this->bulkRows) ?: [];
+
+        $created = 0;
+        $sort = DynamicFormTableRow::where('dynamic_form_table_id', $tableId)->max('sort_order') ?? 0;
+
+        foreach ($labels as $line) {
+            $line = trim($line);
+
+            if ($line === '') {
+                continue;
+            }
+
+            $indent = 0;
+            if (preg_match('/^[+\-]\s*/u', $line)) {
+                $indent = 1;
+                $line = trim(preg_replace('/^[+\-]\s*/u', '', $line));
+            }
+
+            if ($line === '') {
+                continue;
+            }
+
+            $sort++;
+            DynamicFormTableRow::create([
+                'dynamic_form_table_id' => $tableId,
+                'label' => $line,
+                'is_heading' => false,
+                'indent' => $indent,
+                'total_sign' => 1,
+                'sort_order' => $sort,
+            ]);
+            $created++;
+        }
+
+        $this->bulkRows = '';
+
+        if ($created > 0) {
+            $this->dispatch('alert', type: 'success', title: 'Ajouté', message: $created . ' ligne(s) ajoutée(s).');
+        }
     }
 
     public function deleteRow($rowId)
@@ -874,6 +972,10 @@ class FormulaireBuilder extends Component
             'form' => $form,
             'steps' => $steps,
             'activeStep' => $activeStep,
+            'formTables' => $form
+                ? $form->steps->flatMap(fn ($formStep) => $formStep->tables)->values()
+                : collect(),
+            'allTables' => DynamicFormTableMath::tablesFor($form),
         ])->layout('layouts.admin');
     }
 }

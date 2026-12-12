@@ -182,13 +182,14 @@ class DynamicFormWizard extends Component
 
     public function getTableTotal(string $tableKey, string $columnKey): float
     {
-        $total = 0;
-        if (isset($this->tableData[$tableKey])) {
-            foreach ($this->tableData[$tableKey] as $row) {
-                $total += (float)($row[$columnKey] ?? 0);
-            }
+        $tables = \App\Support\DynamicFormTableMath::tablesFor($this->getForm());
+        $table = $tables->get($tableKey);
+
+        if (! $table) {
+            return 0.0;
         }
-        return $total;
+
+        return \App\Support\DynamicFormTableMath::total($table, $columnKey, $this->tableData, $tables);
     }
 
     public function next()

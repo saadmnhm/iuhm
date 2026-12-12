@@ -119,7 +119,10 @@
                     @endif
                     @else
                     @php $table = $element; @endphp
-                    @php $tableData = $submission->getTableData($table->table_key); @endphp
+                    @php
+                        $tableData = $submission->getTableData($table->table_key);
+                        $allTables = \App\Support\DynamicFormTableMath::tablesFor($submission->form);
+                    @endphp
                     <div class="mt-4">
                         <label class="text-sm font-medium text-gray-600 block mb-2">{{ $table->title }}</label>
                         <div class="overflow-x-auto">
@@ -127,7 +130,7 @@
                                 <thead>
                                     <tr>
                                         @if(!$table->has_dynamic_rows && $table->fixedRows->isNotEmpty())
-                                            <th class="border border-gray-200 px-3 py-2 bg-gray-50 text-left text-xs font-medium text-gray-500"></th>
+                                            <th class="border border-gray-200 px-3 py-2 bg-gray-50 text-left text-xs font-medium text-gray-500">{{ $table->row_header }}</th>
                                         @endif
                                         @foreach($table->columns->sortBy('sort_order') as $col)
                                             <th class="border border-gray-200 px-3 py-2 bg-gray-50 text-left text-xs font-medium text-gray-500">{{ $col->header }}</th>
@@ -137,31 +140,41 @@
                                 <tbody>
                                     @if(!$table->has_dynamic_rows && $table->fixedRows->isNotEmpty())
                                         @foreach($table->fixedRows->sortBy('sort_order') as $ri => $row)
+                                            @if($row->is_heading)
+                                                <tr>
+                                                    <td colspan="{{ $table->columns->count() + 1 }}" class="border border-gray-200 px-3 py-2 bg-amber-50 font-semibold text-amber-900 text-xs" style="padding-inline-start: {{ 12 + (int) $row->indent * 16 }}px">{{ $row->label }}</td>
+                                                </tr>
+                                            @else
                                             <tr>
-                                                <td class="border border-gray-200 px-3 py-2 bg-gray-50 font-medium text-gray-700 text-xs">{{ $row->label }}</td>
+                                                <td class="border border-gray-200 px-3 py-2 bg-gray-50 font-medium text-gray-700 text-xs" style="padding-inline-start: {{ 12 + (int) $row->indent * 16 }}px">{{ $row->label }}</td>
                                                 @foreach($table->columns->sortBy('sort_order') as $col)
                                                     <td class="border border-gray-200 px-3 py-2 text-gray-900">
-                                                        @php $val = $tableData[$ri][$col->column_key] ?? 'N/A'; @endphp
-                                                        <div class="flex items-center justify-between gap-2">
-                                                            <div class="flex-1">
-                                                                @if($col->input_type === 'checkbox')
-                                                                    @if($val && $val !== 'N/A') <i class="ri-checkbox-circle-fill text-green-500"></i>
-                                                                    @else <i class="ri-checkbox-blank-circle-line text-gray-300"></i>
+                                                        @if($row->isComputed())
+                                                            <div class="font-semibold">{{ number_format(\App\Support\DynamicFormTableMath::rowValue($table, $row, (int) $ri, $col->column_key, $tableData, $allTables), 2) }}</div>
+                                                        @else
+                                                            @php $val = $tableData[$ri][$col->column_key] ?? 'N/A'; @endphp
+                                                            <div class="flex items-center justify-between gap-2">
+                                                                <div class="flex-1">
+                                                                    @if($col->input_type === 'checkbox')
+                                                                        @if($val && $val !== 'N/A') <i class="ri-checkbox-circle-fill text-green-500"></i>
+                                                                        @else <i class="ri-checkbox-blank-circle-line text-gray-300"></i>
+                                                                        @endif
+                                                                    @else
+                                                                        {{ $val }}
                                                                     @endif
-                                                                @else
-                                                                    {{ $val }}
-                                                                @endif
+                                                                </div>
+                                                                <button type="button"
+                                                                        wire:click="openEditAnswerModal('table', null, '{{ $table->table_key }}', {{ $ri }}, '{{ $col->column_key }}', {{ json_encode((string) $val) }})"
+                                                                        class="inline-flex items-center justify-center w-7 h-7 rounded-full text-gray-400 hover:bg-gray-100 hover:text-indigo-600 transition"
+                                                                        title="Modifier cette valeur">
+                                                                    <i class="ri-pencil-line text-sm"></i>
+                                                                </button>
                                                             </div>
-                                                            <button type="button"
-                                                                    wire:click="openEditAnswerModal('table', null, '{{ $table->table_key }}', {{ $ri }}, '{{ $col->column_key }}', {{ json_encode((string) $val) }})"
-                                                                    class="inline-flex items-center justify-center w-7 h-7 rounded-full text-gray-400 hover:bg-gray-100 hover:text-indigo-600 transition"
-                                                                    title="Modifier cette valeur">
-                                                                <i class="ri-pencil-line text-sm"></i>
-                                                            </button>
-                                                        </div>
+                                                        @endif
                                                     </td>
                                                 @endforeach
                                             </tr>
+                                            @endif
                                         @endforeach
                                     @else
                                         @forelse($tableData as $ri => $rowData)
@@ -192,6 +205,20 @@
                                         @empty
                                             <tr><td colspan="{{ $table->columns->count() }}" class="border border-gray-200 px-3 py-3 text-center text-gray-400 text-xs">Aucune donnée</td></tr>
                                         @endforelse
+                                    @endif
+                                    @if($table->has_total_row)
+                                        <tr class="bg-sky-50 font-bold text-gray-900">
+                                            @if(!$table->has_dynamic_rows && $table->fixedRows->isNotEmpty())
+                                                <td class="border border-gray-200 px-3 py-2 text-xs">{{ $table->total_label ?: 'Total' }}</td>
+                                            @endif
+                                            @foreach($table->columns->sortBy('sort_order') as $col)
+                                                <td class="border border-gray-200 px-3 py-2">
+                                                    @if($col->is_totaled || $table->hasComputedRows())
+                                                        {{ number_format(\App\Support\DynamicFormTableMath::total($table, $col->column_key, $tableData, $allTables), 2) }}
+                                                    @endif
+                                                </td>
+                                            @endforeach
+                                        </tr>
                                     @endif
                                 </tbody>
                             </table>

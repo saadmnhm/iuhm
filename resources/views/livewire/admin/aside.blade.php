@@ -43,13 +43,13 @@
                         <i class="ri-history-line mr-1"></i> Journal d'audit
                     </a>
                     @endcanmodule
-                    @canmodule('history_audit')
+                    <!-- @canmodule('history_audit')
                     <a wire:navigate href="{{ route('admin.history.audit') }}" 
                         class="flex items-center gap-3 px-4 py-3 rounded-lg transition {{ request()->routeIs('admin.history.audit') ? 'bg-white/20' : 'hover:bg-white/10' }}">
                         <i class="ri-history-line text-lg"></i>
                         <span>Historique & Audit</span>
                     </a>
-                    @endcanmodule
+                    @endcanmodule -->
                     @canmodule('chat')
                     <a wire:navigate href="{{ route('admin.chat.list') }}" class="block px-4 py-2 rounded hover:bg-white/10 {{ request()->routeIs('admin.chat.list') || (request()->routeIs('admin.chat.conversation')) ? 'bg-white/20 font-medium' : '' }}">
                         <i class="ri-chat-3-line mr-1"></i> Conversations

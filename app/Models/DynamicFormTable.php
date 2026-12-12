@@ -10,7 +10,8 @@ class DynamicFormTable extends Model
 {
     protected $fillable = [
         'dynamic_form_step_id', 'title', 'title_ar', 'table_key',
-        'has_dynamic_rows', 'has_total_row', 'min_rows', 'max_rows',
+        'row_header', 'row_header_ar', 'has_dynamic_rows', 'has_total_row',
+        'total_label', 'total_label_ar', 'min_rows', 'max_rows',
         'sort_order',
     ];
 
@@ -32,5 +33,13 @@ class DynamicFormTable extends Model
     public function fixedRows(): HasMany
     {
         return $this->hasMany(DynamicFormTableRow::class)->orderBy('sort_order');
+    }
+
+    /**
+     * Whether the table has at least one row calculated from another table.
+     */
+    public function hasComputedRows(): bool
+    {
+        return $this->fixedRows->contains(fn (DynamicFormTableRow $row) => $row->isComputed());
     }
 }

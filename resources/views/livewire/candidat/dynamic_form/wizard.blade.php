@@ -3,6 +3,7 @@
     $tr = fn (string $fr, string $ar) => $isArabic ? $ar : $fr;
     $displayLabel = fn ($fr, $ar = null) => $isArabic && filled($ar) ? $ar : $fr;
     $fieldNum = 0;
+    $allTables = \App\Support\DynamicFormTableMath::tablesFor($form);
 @endphp
 
 <div @if($isArabic) dir="rtl" @endif class="min-h-screen bg-gray-50 py-8 px-4">
@@ -279,7 +280,7 @@
                             <thead>
                                 <tr class="bg-[#0f2441] text-white">
                                     @if(!$table->has_dynamic_rows && $table->fixedRows->isNotEmpty())
-                                        <th class="px-3 py-2 font-semibold border-0" style="white-space: nowrap;"></th>
+                                        <th class="px-3 py-2 font-semibold border-0" style="white-space: nowrap;">{{ $displayLabel($table->row_header, $table->row_header_ar) }}</th>
                                     @endif
                                     @foreach($table->columns->sortBy('sort_order') as $col)
                                         <th class="px-3 py-2 font-semibold border-0" style="white-space: nowrap;" @if($col->width) style="width: {{ $col->width }};" @endif>
@@ -294,13 +295,22 @@
                             <tbody>
                                 @if(!$table->has_dynamic_rows && $table->fixedRows->isNotEmpty())
                                     @foreach($table->fixedRows->sortBy('sort_order') as $ri => $row)
+                                    @if($row->is_heading)
+                                    <tr style="background: #fff7ed;">
+                                        <td colspan="{{ $table->columns->count() + 1 }}" class="px-3 py-2 font-bold text-gray-900" style="border-color: #f1f5f9; padding-inline-start: {{ 12 + (int) $row->indent * 16 }}px;">
+                                            {{ $displayLabel($row->label, $row->label_ar) }}
+                                        </td>
+                                    </tr>
+                                    @else
                                     <tr style="background: {{ $ri % 2 === 0 ? '#fff' : '#f9fafb' }};">
-                                        <td class="px-3 py-2 font-semibold text-gray-800 whitespace-nowrap" style="border-color: #f1f5f9;">
+                                        <td class="px-3 py-2 font-semibold text-gray-800 whitespace-nowrap" style="border-color: #f1f5f9; padding-inline-start: {{ 12 + (int) $row->indent * 16 }}px;">
                                             {{ $displayLabel($row->label, $row->label_ar) }}
                                         </td>
                                         @foreach($table->columns->sortBy('sort_order') as $col)
                                         <td class="px-2 py-1" style="border-color: #f1f5f9;">
-                                            @if($col->input_type === 'checkbox')
+                                            @if($row->isComputed())
+                                                <div class="px-2 py-1 text-center font-semibold" style="font-size: 0.82rem;">{{ number_format(\App\Support\DynamicFormTableMath::rowValue($table, $row, (int) $ri, $col->column_key, $tableData, $allTables), 2) }}</div>
+                                            @elseif($col->input_type === 'checkbox')
                                                 <div class="text-center">
                                                     <input type="checkbox"
                                                         wire:model="tableData.{{ $table->table_key }}.{{ $ri }}.{{ $col->column_key }}"
@@ -347,6 +357,7 @@
                                         </td>
                                         @endforeach
                                     </tr>
+                                    @endif
                                     @endforeach
                                 @else
                                     @for($ri = 0; $ri < ($tableRowCounts[$table->table_key] ?? $table->min_rows); $ri++)
@@ -413,12 +424,12 @@
                                 @if($table->has_total_row)
                                 <tr style="background: #f0f9ff; font-weight: 700;">
                                     @if(!$table->has_dynamic_rows && $table->fixedRows->isNotEmpty())
-                                        <td class="px-3 py-2 text-gray-800" style="border-color: #e9ecef;">{{ $tr('Total', 'المجموع') }}</td>
+                                        <td class="px-3 py-2 text-gray-800" style="border-color: #e9ecef;">{{ $displayLabel($table->total_label ?: $tr('Total', 'المجموع'), $table->total_label_ar) }}</td>
                                     @endif
                                     @foreach($table->columns->sortBy('sort_order') as $col)
                                     <td class="px-3 py-2 text-gray-800" style="border-color: #e9ecef;">
-                                        @if($col->is_totaled)
-                                            {{ number_format($this->getTableTotal($table->table_key, $col->column_key), 2) }}
+                                        @if($col->is_totaled || $table->hasComputedRows())
+                                            {{ number_format(\App\Support\DynamicFormTableMath::total($table, $col->column_key, $tableData, $allTables), 2) }}
                                         @endif
                                     </td>
                                     @endforeach
