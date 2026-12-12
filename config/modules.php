@@ -166,6 +166,10 @@ return [
             'label' => 'Developer Tools',
             'icon' => 'ri-code-s-slash-line',
         ],
+        'developer_notes' => [
+            'label' => 'Notes développeur',
+            'icon' => 'ri-sticky-note-line',
+        ],
 
     ],
 ];

@@ -1091,6 +1091,7 @@
         z-index: 80;
         display: grid;
         place-items: center;
+        overflow-y: auto;
         padding: clamp(1rem, 4vw, 3rem);
         background: rgba(5, 12, 24, .95);
         opacity: 0;
@@ -1107,9 +1108,11 @@
     [data-history-page] .hist-lightbox__figure {
         display: flex;
         flex-direction: column;
+        min-height: 0;
+        overflow-y: auto;
         gap: .9rem;
         max-width: min(68rem, 92vw);
-        max-height: 84vh;
+        max-height: calc(100dvh - 6.5rem);
         margin: 0;
         transform: scale(.97);
         transition: transform .45s var(--hist-ease);
@@ -1120,8 +1123,10 @@
     }
 
     [data-history-page] .hist-lightbox__figure img {
+        flex: 0 1 auto;
+        min-height: 0;
         max-width: 100%;
-        max-height: 72vh;
+        max-height: calc(100dvh - 9rem);
         margin-inline: auto;
         object-fit: contain;
         border-radius: 3px;

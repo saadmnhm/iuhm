@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Support;
 use App\Models\AdminActivityLog;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Support\Params;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -18,33 +19,61 @@ class SupportTickets extends Component
 
     // Filters
     public $search = '';
+
     public $statusFilter = 'all';
+
     public $priorityFilter = 'all';
+
     public $categoryFilter = 'all';
+
     public $assignedFilter = 'all';
 
     // Ticket detail modal
     public $showTicketModal = false;
+
     public $selectedTicketId = null;
+
     public $selectedTicket = null;
+
     public $adminResponse = '';
+
     public $newStatus = 'open';
 
     // Delete confirmation
     public $showDeleteModal = false;
+
     public $deleteTicketId = null;
 
     protected $paginationTheme = 'tailwind';
 
-    public function updatingSearch() { $this->resetPage(); }
-    public function updatingStatusFilter() { $this->resetPage(); }
-    public function updatingPriorityFilter() { $this->resetPage(); }
-    public function updatingCategoryFilter() { $this->resetPage(); }
-    public function updatingAssignedFilter() { $this->resetPage(); }
+    public function updatingSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingStatusFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingPriorityFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingCategoryFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingAssignedFilter()
+    {
+        $this->resetPage();
+    }
 
     public function setTab($tab)
     {
-        if (! in_array($tab, ['candidats', 'admin'], true)) {
+        if (! in_array($tab, ['candidats', 'admin', 'audit'], true)) {
             return;
         }
 
@@ -235,16 +264,16 @@ class SupportTickets extends Component
         if ($this->search !== '') {
             $search = $this->search;
             $query->where(function ($q) use ($search) {
-                $q->where('subject', 'like', '%' . $search . '%')
-                    ->orWhere('message', 'like', '%' . $search . '%')
+                $q->where('subject', 'like', '%'.$search.'%')
+                    ->orWhere('message', 'like', '%'.$search.'%')
                     ->orWhereHas('candidat', function ($candidateQuery) use ($search) {
-                        $candidateQuery->where('nom', 'like', '%' . $search . '%')
-                            ->orWhere('prenom', 'like', '%' . $search . '%')
-                            ->orWhere('email', 'like', '%' . $search . '%');
+                        $candidateQuery->where('nom', 'like', '%'.$search.'%')
+                            ->orWhere('prenom', 'like', '%'.$search.'%')
+                            ->orWhere('email', 'like', '%'.$search.'%');
                     })
                     ->orWhereHas('assignedAdmin', function ($adminQuery) use ($search) {
-                        $adminQuery->where('nom', 'like', '%' . $search . '%')
-                            ->orWhere('prenom', 'like', '%' . $search . '%');
+                        $adminQuery->where('nom', 'like', '%'.$search.'%')
+                            ->orWhere('prenom', 'like', '%'.$search.'%');
                     });
             });
         }
@@ -267,7 +296,7 @@ class SupportTickets extends Component
             $query->where('assigned_to', $this->assignedFilter);
         }
 
-        $tickets = $query->paginate(\App\Support\Params::perPage('default', 15));
+        $tickets = $query->paginate(Params::perPage('default', 15));
 
         $statistics = [
             'total' => (clone $base)->count(),

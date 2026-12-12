@@ -41,6 +41,9 @@
             <button wire:click="$set('tab', 'categories')" class="px-6 py-3 text-sm font-semibold transition {{ $tab === 'categories' ? 'text-indigo-600 border-b-2 border-indigo-600' : 'text-gray-500 hover:text-gray-700' }}">
                 <i class="ri-price-tag-3-line mr-1"></i> Catégories
             </button>
+            <button wire:click="$set('tab', 'audit')" class="px-6 py-3 text-sm font-semibold transition {{ $tab === 'audit' ? 'text-indigo-600 border-b-2 border-indigo-600' : 'text-gray-500 hover:text-gray-700' }}">
+                <i class="ri-history-line mr-1"></i> Logs d'audit
+            </button>
         </div>
 
         @if($tab === 'inventory')
@@ -177,6 +180,12 @@
                 </div>
                 @endforeach
             </div>
+        </div>
+        @endif
+
+        @if($tab === 'audit')
+        <div class="p-4">
+            <livewire:admin.audit.module-audit-logs module="material" />
         </div>
         @endif
     </div>

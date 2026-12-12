@@ -10,8 +10,8 @@
     <div class="fixed inset-0 bg-black/55 z-[10000]"></div>
 
     {{-- Centered modal card --}}
-    <div class="fixed inset-0 z-[10001] flex items-center justify-center p-4">
-        <div class=" rounded-2xl shadow-xl overflow-hidden w-full max-w-md">
+    <div class="fixed inset-0 z-[10001] flex items-center justify-center overflow-y-auto p-4">
+        <div class="my-auto rounded-2xl shadow-xl overflow-y-auto w-full max-w-md max-h-[calc(100dvh-2rem)] bg-white">
 
             {{-- Header --}}
             <div class="flex items-center gap-3 p-4 border-b border-gray-100" style="background: linear-gradient(135deg, #648454, #8baf74);">

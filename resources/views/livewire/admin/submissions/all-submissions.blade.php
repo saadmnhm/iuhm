@@ -98,6 +98,9 @@
                 <button wire:click="$set('tab', 'project')" class="py-4 px-1 mr-6 text-sm font-semibold border-b-2 transition-colors duration-150 {{ $tab === 'project' ? 'px-6 py-4 text-[18px] font-bold text-[#172554] border-b-2 border-green-600' : 'px-6 py-4 text-[18px] font-bold text-[#172554] border-b-2 border-transparent hover:text-gray-700' }}">
                     <i class="ri-folder-3-line mr-1.5"></i>Soumissions par projet
                 </button>
+                <button wire:click="$set('tab', 'audit')" class="py-4 px-1 mr-6 text-sm font-semibold border-b-2 transition-colors duration-150 {{ $tab === 'audit' ? 'px-6 py-4 text-[18px] font-bold text-[#172554] border-b-2 border-green-600' : 'px-6 py-4 text-[18px] font-bold text-[#172554] border-b-2 border-transparent hover:text-gray-700' }}">
+                    <i class="ri-history-line mr-1.5"></i>Logs d'audit
+                </button>
             </div>
 
         </div>
@@ -529,6 +532,12 @@
             </p>
             <div>{{ $ProjectsSubmissions->links('vendor.pagination.circle') }}</div>
         </div>
+        @endif
+
+        @if($tab === 'audit')
+            <div class="p-6">
+                <livewire:admin.audit.module-audit-logs module="programmes" />
+            </div>
         @endif
 
     </div>{{-- end main card --}}

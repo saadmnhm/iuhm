@@ -131,6 +131,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/console/roles', \App\Livewire\Admin\Roles\RoleManagement::class)->name('roles.index')->middleware('module:gestion_roles');
         Route::get('/console/roles/create', \App\Livewire\Admin\Roles\RoleForm::class)->name('roles.create')->middleware('module:gestion_roles:add');
         Route::get('/console/roles/{id}/edit', \App\Livewire\Admin\Roles\RoleForm::class)->name('roles.edit')->middleware('module:gestion_roles:edit');
+        Route::get('/console/developer-notes', \App\Livewire\Admin\DeveloperNotes\DeveloperNoteManager::class)->name('developer-notes.index')->middleware('module:developer_notes');
         // Centralized parameters console + audit center
         Route::get('/console/params', \App\Livewire\Admin\Settings\ParamsManager::class)->name('params.index')->middleware('module:system_params');
         Route::get('/console/params/export', [\App\Http\Controllers\Admin\ParamsController::class, 'export'])->name('params.export')->middleware('module:system_params:export');

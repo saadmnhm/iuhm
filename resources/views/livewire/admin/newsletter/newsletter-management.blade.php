@@ -128,10 +128,10 @@
             x-transition:leave="ease-in duration-150"
             x-transition:leave-start="opacity-100"
             x-transition:leave-end="opacity-0"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4"
             @click.outside="open = false"
         >
-            <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl" @click.stop>
+            <div class="my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white shadow-2xl" @click.stop>
                 <div class="flex items-center justify-between border-b border-gray-100 px-6 py-5">
                     <h2 class="text-lg font-bold text-gray-900">Ajouter un abonné</h2>
                     <button @click="open = false" class="text-gray-400 hover:text-gray-600">

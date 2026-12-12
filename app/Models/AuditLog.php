@@ -35,7 +35,7 @@ class AuditLog extends Model
     ];
 
     public const ACTIONS = [
-        'create', 'update', 'delete', 'view', 'validate', 'approve',
+        'create', 'update', 'delete', 'view', 'validate', 'approve', 'publish',
         'import', 'export', 'print', 'assign', 'login', 'logout', 'denied', 'restore', 'other',
     ];
 
@@ -46,6 +46,7 @@ class AuditLog extends Model
         'view' => 'Consultation',
         'validate' => 'Validation',
         'approve' => 'Approbation',
+        'publish' => 'Publication',
         'import' => 'Import',
         'export' => 'Export',
         'print' => 'Impression',
@@ -79,6 +80,7 @@ class AuditLog extends Model
         SupportTicket::class => ['support', 'tickets'],
         Address::class => ['addresses', 'referentiel'],
         AssociationParameter::class => ['association_parameters', 'parametres'],
+        DeveloperNote::class => ['developer_notes', 'notes'],
     ];
 
     public function user()
@@ -232,6 +234,7 @@ class AuditLog extends Model
             'section' => 'clc',
             'chat' => 'chat', 'broadcast' => 'chat',
             'params' => 'system_params', 'parameter' => 'system_params',
+            'developer_note' => 'developer_notes',
             'audit' => 'activity_logs',
         ];
         foreach ($prefixes as $prefix => $module) {
