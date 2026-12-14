@@ -35,7 +35,7 @@ class ModuleAuditHistory extends Component
     {
         $logs = collect();
         if (AuditLog::available()) {
-            $query = AuditLog::with('user')->latest();
+            $query = AuditLog::with(['user', 'candidatUser'])->latest();
             if ($this->module) {
                 $query->where('module', $this->module);
             }

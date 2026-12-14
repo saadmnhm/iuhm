@@ -5,7 +5,10 @@ namespace App\Models;
 use App\Support\Params;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Jenssegers\Agent\Agent;
 
 /**
  * Centralized audit log (audit_logs).
@@ -30,13 +33,26 @@ class AuditLog extends Model
     /** Keys that must never be stored. */
     public const SENSITIVE_KEYS = [
         'password', 'password_confirmation', 'current_password', 'new_password',
-        'remember_token', 'token', 'api_token', 'secret', 'api_key', 'authorization',
-        'token_value', 'master_password', 'master_password_hash',
+        'password_hash', 'remember_token', 'token', 'api_token', 'secret', 'api_key',
+        'authorization', 'token_value', 'master_password', 'master_password_hash',
+        'access_token', 'refresh_token', 'bearer', 'client_secret', 'private_key',
+        'two_factor_secret', 'two_factor_recovery_codes', 'recovery_codes', 'otp', 'pin',
+        'jwt', 'session', 'session_id', 'cookie', 'csrf_token',
+    ];
+
+    /** Attributes never written to a snapshot (noise or secrets). */
+    public const IGNORED_ATTRIBUTES = [
+        'created_at', 'updated_at', 'deleted_at',
+        'password', 'remember_token',
+        'last_login_at', 'login_count', 'last_ip_address', 'last_user_agent',
+        'last_browser', 'last_platform', 'last_device',
     ];
 
     public const ACTIONS = [
         'create', 'update', 'delete', 'view', 'validate', 'approve', 'publish',
-        'import', 'export', 'print', 'assign', 'login', 'logout', 'denied', 'restore', 'other',
+        'import', 'export', 'print', 'assign', 'login', 'logout', 'login_failed',
+        'password_change', 'password_reset', 'activate', 'deactivate',
+        'denied', 'restore', 'other',
     ];
 
     public const ACTION_LABELS = [
@@ -53,34 +69,83 @@ class AuditLog extends Model
         'assign' => 'Attribution',
         'login' => 'Connexion',
         'logout' => 'Déconnexion',
+        'login_failed' => 'Échec de connexion',
+        'password_change' => 'Changement de mot de passe',
+        'password_reset' => 'Réinitialisation du mot de passe',
+        'activate' => 'Activation',
+        'deactivate' => 'Désactivation',
         'denied' => 'Accès refusé',
         'restore' => 'Restauration',
         'other' => 'Autre',
     ];
 
+    public const STATUS_LABELS = [
+        'success' => 'Succès',
+        'failed' => 'Échec',
+        'denied' => 'Refusé',
+    ];
+
     /** Subject model class => [module, category] for automatic observer logs. */
     public const SUBJECT_MAP = [
+        // Users, roles & security.
         User::class => ['users', 'comptes'],
         Role::class => ['gestion_roles', 'roles'],
+        RolePermission::class => ['gestion_roles', 'permissions'],
         Candidat::class => ['candidats', 'profils'],
+        CandidatEvaluationGrid::class => ['candidats', 'evaluations'],
+        CandidatFormulaireOrder::class => ['candidats', 'formulaires'],
+        CandidatProjectAgreement::class => ['candidats', 'conventions'],
+
+        // Programmes & formulaires.
         ProjectsList::class => ['programe', 'programmes'],
-        DynamicForm::class => ['formulaires', 'formulaires'],
-        DynamicFormSubmission::class => ['formulaires', 'reponses'],
         ProjectsSubmission::class => ['programmes', 'soumissions'],
+        SubmissionHistory::class => ['programmes', 'historique'],
+        DynamicForm::class => ['formulaires', 'formulaires'],
+        DynamicFormStep::class => ['formulaires', 'etapes'],
+        DynamicFormField::class => ['formulaires', 'champs'],
+        DynamicFormTable::class => ['formulaires', 'tables'],
+        DynamicFormTableColumn::class => ['formulaires', 'colonnes'],
+        DynamicFormTableRow::class => ['formulaires', 'lignes'],
+        DynamicFormSubmission::class => ['formulaires', 'reponses'],
+
+        // RH, finance & matériel.
         RhEmployee::class => ['rh', 'employes'],
         FinanceTransaction::class => ['finance', 'transactions'],
         FinanceCharge::class => ['finance', 'charges'],
         FinanceCategory::class => ['finance', 'transactions'],
+        FinanceCaisse::class => ['finance', 'caisses'],
+        FinanceAttachment::class => ['finance', 'pieces'],
         Material::class => ['material', 'materiel'],
-        MaterialCategory::class => ['material', 'materiel'],
+        MaterialCategory::class => ['material', 'categories'],
+        MaterialAttachment::class => ['material', 'pieces'],
+        MaterialMaintenance::class => ['material', 'maintenance'],
+        MaterialMovement::class => ['material', 'mouvements'],
+
+        // Website content.
         Article::class => ['article', 'principal'],
         Actualite::class => ['actualite', 'principal'],
         Publication::class => ['publication', 'principal'],
         Project::class => ['project', 'principal'],
+        Page::class => ['project', 'pages'],
+        NavigationItem::class => ['project', 'navigation'],
+        SeoRedirect::class => ['project', 'seo'],
+        Media::class => ['media', 'medias'],
+        Newsletter::class => ['blog', 'newsletters'],
+        Contact::class => ['contact', 'messages'],
+        Apropos::class => ['apropos', 'pages'],
+        HistoryEvent::class => ['apropos', 'historique'],
+        HistoryTimeline::class => ['apropos', 'historique'],
+        Section::class => ['clc', 'sections'],
+        SectionItem::class => ['clc', 'sections'],
+
+        // Communication, support & référentiels.
+        ChatMessage::class => ['chat', 'messages'],
+        AdminBroadcast::class => ['chat', 'broadcast'],
         SupportTicket::class => ['support', 'tickets'],
-        Address::class => ['addresses', 'referentiel'],
-        AssociationParameter::class => ['association_parameters', 'parametres'],
         DeveloperNote::class => ['developer_notes', 'notes'],
+        Address::class => ['addresses', 'referentiel'],
+        MoroccoLocation::class => ['addresses', 'referentiel'],
+        AssociationParameter::class => ['association_parameters', 'parametres'],
     ];
 
     public function user()
@@ -111,6 +176,91 @@ class AuditLog extends Model
     public function scopeForSubject(Builder $query, string $subjectType, $subjectId): Builder
     {
         return $query->where('subject_type', $subjectType)->where('subject_id', $subjectId);
+    }
+
+    public function scopeForUser(Builder $query, ?string $userType, $userId): Builder
+    {
+        if (! $userId) {
+            return $query;
+        }
+
+        return $query->where('user_type', $userType ?: 'web')->where('user_id', $userId);
+    }
+
+    public function scopeBetweenDates(Builder $query, ?string $from, ?string $to): Builder
+    {
+        if ($from !== null && $from !== '') {
+            $query->whereDate('created_at', '>=', $from);
+        }
+        if ($to !== null && $to !== '') {
+            $query->whereDate('created_at', '<=', $to);
+        }
+
+        return $query;
+    }
+
+    /** Filter by an actor option value: "web:1", "candidat:3", "system" or "all". */
+    public function scopeActor(Builder $query, ?string $value): Builder
+    {
+        if ($value === null || $value === '' || $value === 'all') {
+            return $query;
+        }
+
+        if ($value === 'system') {
+            return $query->where('user_type', 'system');
+        }
+
+        [$type, $id] = array_pad(explode(':', $value, 2), 2, null);
+        if ($id !== null && is_numeric($id)) {
+            $query->where('user_type', $type)->where('user_id', (int) $id);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Journal entries are append-only: they can never be updated or deleted
+     * through the model. Retention pruning uses the dedicated query-builder
+     * helper below, which is restricted to old rows.
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (): void {
+            throw new \RuntimeException('Les journaux d’audit sont immuables et ne peuvent pas être modifiés.');
+        });
+
+        static::deleting(function (): void {
+            throw new \RuntimeException('Les journaux d’audit sont immuables et ne peuvent pas être supprimés.');
+        });
+    }
+
+    /** Full subject registry: core map + project extensions. */
+    public static function subjects(): array
+    {
+        return array_merge(self::SUBJECT_MAP, (array) config('audit.subjects', []));
+    }
+
+    /** Attributes excluded from snapshots/diffs. */
+    public static function ignoredAttributes(): array
+    {
+        return array_values(array_unique(array_merge(
+            self::IGNORED_ATTRIBUTES,
+            (array) config('audit.ignored_attributes', [])
+        )));
+    }
+
+    /** Secret keys always masked (normalized to lowercase). */
+    public static function sensitiveKeys(): array
+    {
+        $keys = array_merge(
+            self::SENSITIVE_KEYS,
+            (array) config('audit.sensitive_keys', [])
+        );
+
+        return array_values(array_unique(array_map(
+            fn ($key) => strtolower((string) $key),
+            $keys
+        )));
     }
 
     public static function available(): bool
@@ -151,10 +301,15 @@ class AuditLog extends Model
             if ($category === null) {
                 $subjectCategory = static::inferCategory($action, $subjectType);
                 // Only reuse the subject category when it belongs to the inferred module.
-                $category = ($subjectType && isset(self::SUBJECT_MAP[$subjectType]) && self::SUBJECT_MAP[$subjectType][0] === $module)
+                $subjects = static::subjects();
+                $category = ($subjectType && isset($subjects[$subjectType]) && $subjects[$subjectType][0] === $module)
                     ? $subjectCategory
                     : null;
             }
+
+            $properties = static::sanitize($options['properties'] ?? []);
+            $properties = is_array($properties) ? $properties : [];
+            $properties = array_merge($properties, static::requestContext());
 
             return static::create([
                 'user_type' => $userType,
@@ -164,10 +319,10 @@ class AuditLog extends Model
                 'action' => $action,
                 'subject_type' => $subjectType,
                 'subject_id' => $subjectId,
-                'description' => $description,
+                'description' => $description !== null ? mb_substr($description, 0, 255) : null,
                 'old_values' => isset($options['old_values']) ? static::sanitize($options['old_values']) : null,
                 'new_values' => isset($options['new_values']) ? static::sanitize($options['new_values']) : null,
-                'properties' => static::sanitize($options['properties'] ?? []),
+                'properties' => $properties,
                 'status' => $options['status'] ?? 'success',
                 'ip_address' => request()?->ip(),
                 'user_agent' => request()?->userAgent(),
@@ -186,7 +341,7 @@ class AuditLog extends Model
             'module' => $module,
             'status' => 'denied',
             'properties' => array_merge($context, [
-                'url' => request()?->fullUrl(),
+                'url' => request()?->url(),
                 'method' => request()?->method(),
             ]),
         ]);
@@ -210,6 +365,74 @@ class AuditLog extends Model
         return ['system', null];
     }
 
+    /** Request context stored in properties: URL, method, browser, platform, device. */
+    public static function requestContext(): array
+    {
+        $request = request();
+
+        if (! $request) {
+            return [];
+        }
+
+        $context = [
+            // Path only: query strings may carry tokens or secrets.
+            'url' => $request->url(),
+            'method' => $request->method(),
+        ];
+
+        if ($request->query() !== []) {
+            $context['query'] = static::sanitize($request->query());
+        }
+
+        $agentString = $request->userAgent();
+        if (! $agentString) {
+            return $context;
+        }
+
+        try {
+            $agent = new Agent;
+            $agent->setUserAgent($agentString);
+
+            $browser = trim($agent->browser().' '.$agent->version($agent->browser()));
+            $platform = trim($agent->platform().' '.$agent->version($agent->platform()));
+            $device = match (true) {
+                $agent->isRobot() => 'Robot'.($agent->robot() ? ' - '.$agent->robot() : ''),
+                $agent->isTablet() => 'Tablet'.($agent->device() ? ' - '.$agent->device() : ''),
+                $agent->isMobile() => 'Mobile'.($agent->device() ? ' - '.$agent->device() : ''),
+                default => 'Desktop',
+            };
+
+            $context['browser'] = $browser !== '' ? $browser : null;
+            $context['platform'] = $platform !== '' ? $platform : null;
+            $context['device'] = $device;
+        } catch (\Throwable) {
+            // Device detection is best effort only.
+        }
+
+        return $context;
+    }
+
+    /** Only supported deletion path: rows older than the retention cutoff. */
+    public static function pruneOlderThan(int $days): int
+    {
+        if ($days <= 0 || ! static::available()) {
+            return 0;
+        }
+
+        $cutoff = now()->subDays($days);
+        $deleted = 0;
+
+        do {
+            $count = DB::table('audit_logs')
+                ->where('created_at', '<', $cutoff)
+                ->limit(1000)
+                ->delete();
+            $deleted += $count;
+        } while ($count > 0);
+
+        return $deleted;
+    }
+
     /** Map a legacy/free-form action string to a known module key. */
     public static function inferModule(string $action, ?string $subjectType = null): ?string
     {
@@ -225,6 +448,7 @@ class AuditLog extends Model
             'user' => 'users', 'admin_user' => 'users',
             'programme' => 'programe', 'project_' => 'programe',
             'formulaire' => 'formulaires', 'form' => 'formulaires',
+            'dynamic_form' => 'formulaires', 'dynamicform' => 'formulaires',
             'candidat' => 'candidats',
             'address' => 'addresses',
             'association_param' => 'association_parameters', 'association' => 'association_parameters',
@@ -242,8 +466,8 @@ class AuditLog extends Model
                 return $module;
             }
         }
-        if ($subjectType && isset(self::SUBJECT_MAP[$subjectType])) {
-            return self::SUBJECT_MAP[$subjectType][0];
+        if ($subjectType && isset(static::subjects()[$subjectType])) {
+            return static::subjects()[$subjectType][0];
         }
 
         return null;
@@ -251,8 +475,8 @@ class AuditLog extends Model
 
     public static function inferCategory(string $action, ?string $subjectType = null): ?string
     {
-        if ($subjectType && isset(self::SUBJECT_MAP[$subjectType])) {
-            return self::SUBJECT_MAP[$subjectType][1];
+        if ($subjectType && isset(static::subjects()[$subjectType])) {
+            return static::subjects()[$subjectType][1];
         }
 
         return null;
@@ -267,7 +491,7 @@ class AuditLog extends Model
         if (is_array($value)) {
             $clean = [];
             foreach ($value as $key => $item) {
-                if (is_string($key) && in_array(strtolower($key), self::SENSITIVE_KEYS, true)) {
+                if (is_string($key) && in_array(strtolower($key), static::sensitiveKeys(), true)) {
                     $clean[$key] = '[masqué]';
                 } else {
                     $clean[$key] = static::sanitize($item, $depth + 1);
@@ -300,5 +524,119 @@ class AuditLog extends Model
         }
 
         return $diff;
+    }
+
+    public function getActorNameAttribute(): string
+    {
+        $name = null;
+
+        if ($this->user_type === 'candidat') {
+            $candidat = $this->candidatUser;
+            $name = $candidat
+                ? trim(($candidat->nom ?? '').' '.($candidat->prenom ?? '')) ?: $candidat->login
+                : null;
+        } else {
+            $name = $this->user?->name;
+        }
+
+        if (filled($name)) {
+            return $name;
+        }
+
+        return $this->user_type === 'system' ? 'Système' : 'Utilisateur #'.$this->user_id;
+    }
+
+    public function getModuleLabelAttribute(): string
+    {
+        if (! $this->module) {
+            return '—';
+        }
+
+        return (string) config('modules.definitions.'.$this->module.'.label', ucfirst(str_replace('_', ' ', $this->module)));
+    }
+
+    public function getCategoryLabelAttribute(): string
+    {
+        return $this->category ? ucfirst(str_replace('_', ' ', $this->category)) : '—';
+    }
+
+    public function getActionLabelAttribute(): string
+    {
+        return self::ACTION_LABELS[$this->action] ?? ucfirst(str_replace('_', ' ', (string) $this->action));
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? ucfirst((string) $this->status);
+    }
+
+    public function getSubjectLabelAttribute(): string
+    {
+        $label = data_get($this->properties, 'subject_label');
+
+        if (filled($label)) {
+            return (string) $label;
+        }
+
+        return $this->subject_type
+            ? class_basename($this->subject_type).($this->subject_id ? ' #'.$this->subject_id : '')
+            : '—';
+    }
+
+    public function getDeviceLabelAttribute(): string
+    {
+        $parts = array_filter([
+            data_get($this->properties, 'device'),
+            data_get($this->properties, 'browser'),
+            data_get($this->properties, 'platform'),
+        ]);
+
+        return $parts !== [] ? implode(' · ', $parts) : '—';
+    }
+
+    /**
+     * Distinct actor options for filters: [['value' => 'web:1', 'label' => '...']].
+     * Pass a pre-filtered query to scope the choices (e.g. one module).
+     */
+    public static function actorOptions(?Builder $query = null): Collection
+    {
+        $query ??= static::query();
+        $base = clone $query;
+
+        $pairs = (clone $base)->select('user_type', 'user_id')
+            ->whereNotNull('user_id')
+            ->distinct()
+            ->limit(500)
+            ->get();
+
+        $userIds = $pairs->where('user_type', '!=', 'candidat')->pluck('user_id')->filter()->unique()->values();
+        $candidatIds = $pairs->where('user_type', 'candidat')->pluck('user_id')->filter()->unique()->values();
+
+        $users = User::whereIn('id', $userIds)->get()->keyBy('id');
+        $candidats = Candidat::whereIn('id', $candidatIds)->get()->keyBy('id');
+
+        $actors = $pairs->map(function ($pair) use ($users, $candidats) {
+            if ($pair->user_type === 'candidat') {
+                $candidat = $candidats->get($pair->user_id);
+                $label = $candidat
+                    ? (trim(($candidat->nom ?? '').' '.($candidat->prenom ?? '')) ?: $candidat->login)
+                    : 'Candidat #'.$pair->user_id;
+                $label .= ' (candidat)';
+            } else {
+                $label = optional($users->get($pair->user_id))->name ?: 'Utilisateur #'.$pair->user_id;
+            }
+
+            return [
+                'value' => $pair->user_type.':'.$pair->user_id,
+                'label' => $label,
+            ];
+        })->sortBy('label')->values();
+
+        $hasSystem = (clone $base)->where('user_type', 'system')->exists();
+        if ($hasSystem) {
+            $actors = $actors->prepend(['value' => 'system', 'label' => 'Système'])->values();
+        }
+
+        return $actors;
     }
 }

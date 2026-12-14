@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\Logs;
 
 use App\Models\AuditLog;
 use App\Support\Params;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -34,13 +35,21 @@ class AuditCenter extends Component
     public string $statusFilter = 'all';
 
     #[Url]
+    public string $userFilter = 'all';
+
+    #[Url]
+    public string $subjectTypeFilter = 'all';
+
+    #[Url]
     public ?string $subject_type = null;
 
     #[Url]
     public ?int $subject_id = null;
 
+    #[Url]
     public string $dateFrom = '';
 
+    #[Url]
     public string $dateTo = '';
 
     protected $paginationTheme = 'tailwind';
@@ -76,6 +85,16 @@ class AuditCenter extends Component
         $this->resetPage();
     }
 
+    public function updatingUserFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingSubjectTypeFilter(): void
+    {
+        $this->resetPage();
+    }
+
     public function updatingDateFrom(): void
     {
         $this->resetPage();
@@ -95,11 +114,13 @@ class AuditCenter extends Component
 
     public function resetFilters(): void
     {
-        $this->reset(['search', 'moduleFilter', 'categoryFilter', 'actionFilter', 'statusFilter', 'dateFrom', 'dateTo']);
+        $this->reset(['search', 'moduleFilter', 'categoryFilter', 'actionFilter', 'statusFilter', 'userFilter', 'subjectTypeFilter', 'dateFrom', 'dateTo']);
         $this->moduleFilter = 'all';
         $this->categoryFilter = 'all';
         $this->actionFilter = 'all';
         $this->statusFilter = 'all';
+        $this->userFilter = 'all';
+        $this->subjectTypeFilter = 'all';
         $this->clearSubjectFilter();
     }
 
@@ -108,6 +129,8 @@ class AuditCenter extends Component
         $logs = collect();
         $modules = collect();
         $categories = collect();
+        $actors = collect();
+        $subjectTypes = collect();
 
         if (AuditLog::available()) {
             $query = AuditLog::with(['user', 'candidatUser'])->latest();
@@ -124,22 +147,24 @@ class AuditCenter extends Component
             if ($this->statusFilter !== 'all') {
                 $query->where('status', $this->statusFilter);
             }
+            if ($this->subjectTypeFilter !== 'all') {
+                $query->where('subject_type', $this->subjectTypeFilter);
+            }
+            $this->applyActorFilter($query);
             if ($this->subject_type && $this->subject_id) {
                 $query->where('subject_type', $this->subject_type)->where('subject_id', $this->subject_id);
             }
-            if ($this->dateFrom !== '') {
-                $query->whereDate('created_at', '>=', $this->dateFrom);
-            }
-            if ($this->dateTo !== '') {
-                $query->whereDate('created_at', '<=', $this->dateTo);
-            }
+            $query->betweenDates($this->dateFrom, $this->dateTo);
             if ($this->search !== '') {
                 $search = $this->search;
                 $query->where(function ($q) use ($search) {
                     $q->where('description', 'like', "%{$search}%")
                         ->orWhere('action', 'like', "%{$search}%")
                         ->orWhere('module', 'like', "%{$search}%")
-                        ->orWhereHas('user', fn ($u) => $u->where('nom', 'like', "%{$search}%")->orWhere('prenom', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+                        ->orWhere('ip_address', 'like', "%{$search}%")
+                        ->orWhere('subject_id', $search)
+                        ->orWhereHas('user', fn ($u) => $u->where('nom', 'like', "%{$search}%")->orWhere('prenom', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))
+                        ->orWhereHas('candidatUser', fn ($u) => $u->where('nom', 'like', "%{$search}%")->orWhere('prenom', 'like', "%{$search}%")->orWhere('login', 'like', "%{$search}%"));
                 });
             }
 
@@ -150,13 +175,28 @@ class AuditCenter extends Component
                 $catQuery->where('module', $this->moduleFilter);
             }
             $categories = $catQuery->distinct()->orderBy('category')->pluck('category');
+            $actors = $this->availableActors();
+            $subjectTypes = AuditLog::whereNotNull('subject_type')->distinct()->orderBy('subject_type')->pluck('subject_type');
         }
 
         return view('livewire.admin.tools.audit-center', [
             'logs' => $logs,
             'modules' => $modules,
             'categories' => $categories,
+            'actors' => $actors,
+            'subjectTypes' => $subjectTypes,
             'actions' => AuditLog::available() ? AuditLog::whereNotNull('action')->distinct()->orderBy('action')->pluck('action') : collect(),
         ])->layout('layouts.admin', ['header' => 'Journal d\'audit centralisé']);
+    }
+
+    protected function applyActorFilter($query): void
+    {
+        $query->actor($this->userFilter);
+    }
+
+    /** Actor options: distinct user_type/user_id pairs with human labels. */
+    protected function availableActors(): Collection
+    {
+        return AuditLog::actorOptions();
     }
 }

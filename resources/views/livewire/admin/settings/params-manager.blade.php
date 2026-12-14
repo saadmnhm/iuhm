@@ -137,4 +137,6 @@
             </div>
         </div>
     @endif
+
+    @include('livewire.admin.partials.module-audit-panel', ['module' => 'system_params'])
 </div>

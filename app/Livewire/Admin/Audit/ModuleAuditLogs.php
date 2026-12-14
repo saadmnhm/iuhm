@@ -31,6 +31,8 @@ class ModuleAuditLogs extends Component
 
     public string $actionFilter = 'all';
 
+    public string $userFilter = 'all';
+
     public string $dateFrom = '';
 
     public string $dateTo = '';
@@ -61,6 +63,11 @@ class ModuleAuditLogs extends Component
         $this->resetPage('auditPage');
     }
 
+    public function updatingUserFilter(): void
+    {
+        $this->resetPage('auditPage');
+    }
+
     public function updatingDateFrom(): void
     {
         $this->resetPage('auditPage');
@@ -73,7 +80,7 @@ class ModuleAuditLogs extends Component
 
     public function resetFilters(): void
     {
-        $this->reset('search', 'actionFilter', 'dateFrom', 'dateTo');
+        $this->reset('search', 'actionFilter', 'userFilter', 'dateFrom', 'dateTo');
         $this->resetPage('auditPage');
     }
 
@@ -81,9 +88,10 @@ class ModuleAuditLogs extends Component
     {
         $logs = new LengthAwarePaginator([], 0, $this->perPage, 1, ['pageName' => 'auditPage']);
         $actions = collect();
+        $actors = collect();
 
         if (AuditLog::available()) {
-            $query = AuditLog::query()->with('user');
+            $query = AuditLog::query()->with(['user', 'candidatUser']);
 
             if ($this->module !== '') {
                 $query->where('module', $this->module);
@@ -106,6 +114,11 @@ class ModuleAuditLogs extends Component
                             $u->where('email', 'like', $needle)
                                 ->orWhere('nom', 'like', $needle)
                                 ->orWhere('prenom', 'like', $needle);
+                        })
+                        ->orWhereHas('candidatUser', function ($u) use ($needle) {
+                            $u->where('login', 'like', $needle)
+                                ->orWhere('nom', 'like', $needle)
+                                ->orWhere('prenom', 'like', $needle);
                         });
                 });
             }
@@ -113,12 +126,8 @@ class ModuleAuditLogs extends Component
             if ($this->actionFilter !== 'all') {
                 $query->where('action', $this->actionFilter);
             }
-            if ($this->dateFrom !== '') {
-                $query->whereDate('created_at', '>=', $this->dateFrom);
-            }
-            if ($this->dateTo !== '') {
-                $query->whereDate('created_at', '<=', $this->dateTo);
-            }
+            $query->actor($this->userFilter);
+            $query->betweenDates($this->dateFrom, $this->dateTo);
 
             $logs = $query->latest()->paginate($this->perPage, ['*'], 'auditPage');
 
@@ -129,11 +138,18 @@ class ModuleAuditLogs extends Component
                 ->pluck('action')
                 ->filter()
                 ->values();
+
+            $actorsQuery = AuditLog::query()->when($this->module !== '', fn ($q) => $q->where('module', $this->module));
+            if ($this->category) {
+                $actorsQuery->where('category', $this->category);
+            }
+            $actors = AuditLog::actorOptions($actorsQuery);
         }
 
         return view('livewire.admin.audit.module-audit-logs', [
             'logs' => $logs,
             'actions' => $actions,
+            'actors' => $actors,
             'moduleLabel' => config('modules.definitions.'.$this->module.'.label', ucfirst(str_replace('_', ' ', $this->module))),
             'centerUrl' => route('admin.audit.index', array_filter([
                 'module' => $this->module,

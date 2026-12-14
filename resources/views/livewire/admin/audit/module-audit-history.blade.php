@@ -1,15 +1,16 @@
 <div>
     @forelse($logs as $log)
         <div class="flex items-start gap-3 border-b border-slate-100 py-3 last:border-0" wire:key="audit-{{ $log->id }}">
-            <span class="mt-0.5 inline-flex shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold {{ $log->status === 'denied' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700' }}">
-                {{ \App\Models\AuditLog::ACTION_LABELS[$log->action] ?? $log->action }}
+            <span class="mt-0.5 inline-flex shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold {{ in_array($log->status, ['denied', 'failed'], true) ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700' }}">
+                {{ $log->action_label }}
             </span>
             <div class="min-w-0 flex-1">
                 <p class="text-sm text-slate-700">{{ $log->description }}</p>
                 <p class="mt-0.5 text-xs text-slate-400">
-                    {{ optional($log->user)->name ?? ($log->user_type === 'candidat' ? 'Candidat' : 'Système') }}
+                    {{ $log->actor_name }}
                     · {{ $log->created_at?->format('d/m/Y H:i') }}
                     @if($log->ip_address) · {{ $log->ip_address }} @endif
+                    @if($log->device_label !== '—') · {{ $log->device_label }} @endif
                 </p>
                 @if(!empty($log->old_values) || !empty($log->new_values))
                     <details class="mt-1 text-xs">

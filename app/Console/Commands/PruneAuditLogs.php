@@ -28,12 +28,7 @@ class PruneAuditLogs extends Command
             return self::SUCCESS;
         }
 
-        $cutoff = now()->subDays($days);
-        $deleted = 0;
-        do {
-            $count = AuditLog::where('created_at', '<', $cutoff)->limit(1000)->delete();
-            $deleted += $count;
-        } while ($count > 0);
+        $deleted = AuditLog::pruneOlderThan($days);
 
         $this->info("Pruned {$deleted} audit log(s) older than {$days} day(s).");
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Candidat;
 use App\Models\DynamicFormSubmission;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -32,8 +33,15 @@ class CandidatExportController extends Controller
             ->setPaper('a4', 'portrait')
             ->setOption(['isHtml5ParserEnabled' => true, 'isRemoteEnabled' => false]);
 
-        $filename = 'formulaire_' . ($submission->form->title ?? $id) . '_' . $submission->candidat->nom . '.pdf';
+        $filename = 'formulaire_'.($submission->form->title ?? $id).'_'.$submission->candidat->nom.'.pdf';
         $filename = preg_replace('/[^A-Za-z0-9_\-.]/', '_', $filename);
+
+        AuditLog::record('export', 'Export PDF de la soumission : '.($submission->form->title ?? "#{$id}"), [
+            'module' => 'programmes',
+            'category' => 'exports',
+            'subject' => $submission,
+            'properties' => ['candidat_id' => $candidatId, 'file' => $filename, 'format' => 'pdf'],
+        ]);
 
         return $pdf->stream($filename);
     }
@@ -54,15 +62,16 @@ class CandidatExportController extends Controller
             'reviewer',
             'programe',
         ])
-        ->where('candidat_id', $id)
-        ->whereNotNull('programe_id')
-        ->whereIn('status', ['submitted', 'in_review', 'approved', 'rejected'])
-        ->orderBy('dynamic_form_id')
-        ->get();
+            ->where('candidat_id', $id)
+            ->whereNotNull('programe_id')
+            ->whereIn('status', ['submitted', 'in_review', 'approved', 'rejected'])
+            ->orderBy('dynamic_form_id')
+            ->get();
 
         // For each submission, key answers by field_key
         $submissions = $submissions->map(function ($sub) {
             $sub->answers_keyed = $sub->answers->keyBy('field_key');
+
             return $sub;
         });
 
@@ -70,8 +79,15 @@ class CandidatExportController extends Controller
             ->setPaper('a4', 'portrait')
             ->setOption(['isHtml5ParserEnabled' => true, 'isRemoteEnabled' => false]);
 
-        $filename = 'soumissions_' . $candidat->nom . '_' . $candidat->prenom . '.pdf';
+        $filename = 'soumissions_'.$candidat->nom.'_'.$candidat->prenom.'.pdf';
         $filename = preg_replace('/[^A-Za-z0-9_\-.]/', '_', $filename);
+
+        AuditLog::record('export', 'Export PDF de toutes les soumissions : '.trim($candidat->nom.' '.$candidat->prenom), [
+            'module' => 'candidats',
+            'category' => 'exports',
+            'subject' => $candidat,
+            'properties' => ['candidat_id' => $id, 'submissions' => $submissions->count(), 'file' => $filename, 'format' => 'pdf'],
+        ]);
 
         return $pdf->stream($filename);
     }
