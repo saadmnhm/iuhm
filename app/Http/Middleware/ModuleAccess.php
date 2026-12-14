@@ -14,15 +14,28 @@ class ModuleAccess
 {
     /**
      * Check if the current user may perform an action in a module.
-     * Usage in routes: ->middleware('module:rh')            (view)
-     *                  ->middleware('module:rh:edit')       (specific action)
-     *                  ->middleware('module:rh:edit:employes') (action + category)
+     * Usage in routes: ->middleware('module:rh')                  (view)
+     *                  ->middleware('module:rh:edit')             (specific action)
+     *                  ->middleware('module:rh:edit:employes')    (action + category)
+     *                  ->middleware('module:rh,edit,employes')    (comma form)
+     *
+     * Laravel only splits middleware arguments on commas, so the documented
+     * colon form arrives as a single "$module" string ("rh:edit:employes").
+     * Parse it here so action/category checks actually run against the real
+     * module key instead of looking up a non-existent "rh:edit" module.
      *
      * Legacy rows (action NULL) grant every action. Access checks run against
      * the union of all user roles. Refusals are audited (permissions param).
      */
     public function handle(Request $request, Closure $next, string $module, ?string $action = 'view', ?string $category = null): Response
     {
+        if (str_contains($module, ':')) {
+            $segments = explode(':', $module);
+            $module = (string) array_shift($segments);
+            $action = ($segments[0] ?? null) ?: $action;
+            $category = ($segments[1] ?? null) ?: null;
+        }
+
         $action = $action ?: 'view';
 
         if (! Auth::check()) {

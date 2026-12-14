@@ -37,6 +37,7 @@ class GranularPermissionsTest extends TestCase
         }
 
         Role::clearPermissionCache($name);
+
         return $role;
     }
 
@@ -53,17 +54,19 @@ class GranularPermissionsTest extends TestCase
         if ($roles !== []) {
             $user->syncRoleNames($roles);
         }
+
         return $user;
     }
 
     private function superAdmin(): User
     {
-        if (!Role::where('name', 'super_admin')->exists()) {
+        if (! Role::where('name', 'super_admin')->exists()) {
             $this->makeRole('super_admin', [], ['is_system' => true, 'label' => 'Super Admin']);
         }
-        if (!Role::where('name', 'admin')->exists()) {
+        if (! Role::where('name', 'admin')->exists()) {
             $this->makeRole('admin', [], ['is_system' => true, 'label' => 'Admin']);
         }
+
         return $this->makeUser(['super_admin']);
     }
 
@@ -166,6 +169,28 @@ class GranularPermissionsTest extends TestCase
         ]);
         $this->assertTrue(Role::canAccessAction($role->name, 'finance', 'edit'));
         $this->assertFalse(Role::canAccessAction($role->name, 'finance', 'delete'));
+    }
+
+    public function test_colon_route_middleware_grants_action_permission(): void
+    {
+        $this->makeRole('form_editor', [[
+            'module_key' => 'formulaires', 'category' => 'formulaires', 'action' => 'edit',
+        ]]);
+        $user = $this->makeUser(['form_editor']);
+
+        // Middleware passes (route then 404s because form 999 does not exist).
+        $response = $this->actingAs($user)->get('/admin/console/formulaires/999/edit');
+        $this->assertNotSame(403, $response->getStatusCode());
+    }
+
+    public function test_colon_route_middleware_denies_missing_action_permission(): void
+    {
+        $this->makeRole('form_viewer', [[
+            'module_key' => 'formulaires', 'category' => 'formulaires', 'action' => 'view',
+        ]]);
+        $user = $this->makeUser(['form_viewer']);
+
+        $this->actingAs($user)->get('/admin/console/formulaires/999/edit')->assertForbidden();
     }
 
     public function test_user_role_assignment_supports_multiple_roles(): void
