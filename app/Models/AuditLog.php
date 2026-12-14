@@ -30,6 +30,9 @@ class AuditLog extends Model
         'properties' => 'array',
     ];
 
+    /** Nesting depth of operations that must not emit automatic rows. */
+    protected static int $recordingSuppressed = 0;
+
     /** Keys that must never be stored. */
     public const SENSITIVE_KEYS = [
         'password', 'password_confirmation', 'current_password', 'new_password',
@@ -90,7 +93,8 @@ class AuditLog extends Model
         // Users, roles & security.
         User::class => ['users', 'comptes'],
         Role::class => ['gestion_roles', 'roles'],
-        RolePermission::class => ['gestion_roles', 'permissions'],
+        // RolePermission is a role "join" row: role saves log one summary entry
+        // (with the added/removed permissions) instead of one row per permission.
         Candidat::class => ['candidats', 'profils'],
         CandidatEvaluationGrid::class => ['candidats', 'evaluations'],
         CandidatFormulaireOrder::class => ['candidats', 'formulaires'],
@@ -273,6 +277,28 @@ class AuditLog extends Model
     }
 
     /**
+     * Run a callback without emitting automatic audit rows.
+     *
+     * Use it to batch noisy operations (e.g. rewriting every role permission)
+     * and write a single, meaningful summary entry afterwards.
+     */
+    public static function withoutRecording(callable $callback): mixed
+    {
+        static::$recordingSuppressed++;
+
+        try {
+            return $callback();
+        } finally {
+            static::$recordingSuppressed--;
+        }
+    }
+
+    public static function isRecordingSuppressed(): bool
+    {
+        return static::$recordingSuppressed > 0;
+    }
+
+    /**
      * Record one audit entry. Never throws: auditing must not break business actions.
      *
      * Options: module, category, subject_type, subject_id, subject (model),
@@ -281,6 +307,9 @@ class AuditLog extends Model
     public static function record(string $action, ?string $description = null, array $options = []): ?static
     {
         try {
+            if (static::isRecordingSuppressed()) {
+                return null;
+            }
             if (! static::available()) {
                 return null;
             }

@@ -168,82 +168,189 @@ class RoleForm extends Component
 
         $savedRole = null;
         $action = $this->isEdit ? 'update' : 'create';
+        $previousPermissionIds = [];
+        $addedPermissions = [];
+        $removedPermissions = [];
+        $oldRoleValues = [];
+        $selectedPermissions = array_values(array_unique($this->selected));
 
-        DB::transaction(function () use (&$savedRole) {
-            if ($this->isEdit) {
-                $role = Role::with('permissions')->findOrFail($this->roleId);
-                $previousName = $role->name;
-                $data = [
-                    'label' => $this->roleLabel,
-                    'color' => $this->roleColor,
-                    'can_access_admin' => $this->canAccessAdmin,
-                    'parent_role_name' => $this->parentRoleName !== '' ? $this->parentRoleName : null,
-                ];
+        // One summary audit entry for the whole save. Without this, the observer
+        // would log the role update and one row per rewritten permission.
+        AuditLog::withoutRecording(function () use (
+            &$savedRole,
+            &$previousPermissionIds,
+            &$addedPermissions,
+            &$removedPermissions,
+            &$oldRoleValues,
+            $selectedPermissions
+        ) {
+            DB::transaction(function () use (
+                &$savedRole,
+                &$previousPermissionIds,
+                &$addedPermissions,
+                &$removedPermissions,
+                &$oldRoleValues,
+                $selectedPermissions
+            ) {
+                if ($this->isEdit) {
+                    $role = Role::with('permissions')->findOrFail($this->roleId);
+                    $previousPermissionIds = $this->permissionIdsForRole($role);
+                    $oldRoleValues = [
+                        'label' => $role->label,
+                        'color' => $role->color,
+                        'can_access_admin' => (bool) $role->can_access_admin,
+                        'parent_role_name' => $role->parent_role_name,
+                    ];
+                    $previousName = $role->name;
+                    $data = [
+                        'label' => $this->roleLabel,
+                        'color' => $this->roleColor,
+                        'can_access_admin' => $this->canAccessAdmin,
+                        'parent_role_name' => $this->parentRoleName !== '' ? $this->parentRoleName : null,
+                    ];
 
-                if (! $role->is_system) {
-                    $data['name'] = $this->technicalName();
-                }
-                $role->update($data);
-
-                if (! $role->is_system && $previousName !== $role->name) {
-                    $newName = $role->name;
-                    RolePermission::withTrashed()->where('role_name', $previousName)->update(['role_name' => $newName]);
-                    // Fix former orphan bug: propagate the rename everywhere the string is used.
-                    if (Schema::hasTable('user_roles')) {
-                        DB::table('user_roles')->where('role_name', $previousName)->update(['role_name' => $newName]);
+                    if (! $role->is_system) {
+                        $data['name'] = $this->technicalName();
                     }
-                    DB::table('users')->where('role', $previousName)->update(['role' => $newName]);
-                    DB::table('roles')->where('parent_role_name', $previousName)->update(['parent_role_name' => $newName]);
-                    Role::clearPermissionCache($previousName);
+                    $role->update($data);
+
+                    if (! $role->is_system && $previousName !== $role->name) {
+                        $newName = $role->name;
+                        RolePermission::withTrashed()->where('role_name', $previousName)->update(['role_name' => $newName]);
+                        // Fix former orphan bug: propagate the rename everywhere the string is used.
+                        if (Schema::hasTable('user_roles')) {
+                            DB::table('user_roles')->where('role_name', $previousName)->update(['role_name' => $newName]);
+                        }
+                        DB::table('users')->where('role', $previousName)->update(['role' => $newName]);
+                        DB::table('roles')->where('parent_role_name', $previousName)->update(['parent_role_name' => $newName]);
+                        Role::clearPermissionCache($previousName);
+                    }
+
+                    RolePermission::withTrashed()->where('role_name', $role->name)->forceDelete();
+                    $savedRole = $role;
+                } else {
+                    $savedRole = Role::create([
+                        'name' => $this->technicalName(),
+                        'label' => $this->roleLabel,
+                        'color' => $this->roleColor,
+                        'can_access_admin' => $this->canAccessAdmin,
+                        'parent_role_name' => $this->parentRoleName !== '' ? $this->parentRoleName : null,
+                        'is_system' => false,
+                    ]);
                 }
 
-                RolePermission::withTrashed()->where('role_name', $role->name)->forceDelete();
-                $savedRole = $role;
-            } else {
-                $savedRole = Role::create([
-                    'name' => $this->technicalName(),
-                    'label' => $this->roleLabel,
-                    'color' => $this->roleColor,
-                    'can_access_admin' => $this->canAccessAdmin,
-                    'parent_role_name' => $this->parentRoleName !== '' ? $this->parentRoleName : null,
-                    'is_system' => false,
-                ]);
-            }
-
-            foreach ($this->selected as $permissionId) {
-                $parts = explode('.', $permissionId, 3);
-                if (count($parts) !== 3) {
-                    continue;
+                foreach ($selectedPermissions as $permissionId) {
+                    $parts = explode('.', $permissionId, 3);
+                    if (count($parts) !== 3) {
+                        continue;
+                    }
+                    [$module, $category, $permissionAction] = $parts;
+                    $scope = $this->scopes[$module] ?? ['type' => '', 'value' => ''];
+                    RolePermission::create([
+                        'role_name' => $savedRole->name,
+                        'module_key' => $module,
+                        'category' => $category,
+                        'action' => $permissionAction,
+                        'scope_type' => ! empty($scope['type']) ? $scope['type'] : null,
+                        'scope_value' => ! empty($scope['type']) ? trim($scope['value'] ?? '') : null,
+                    ]);
                 }
-                [$module, $category, $permissionAction] = $parts;
-                $scope = $this->scopes[$module] ?? ['type' => '', 'value' => ''];
-                RolePermission::create([
-                    'role_name' => $savedRole->name,
-                    'module_key' => $module,
-                    'category' => $category,
-                    'action' => $permissionAction,
-                    'scope_type' => ! empty($scope['type']) ? $scope['type'] : null,
-                    'scope_value' => ! empty($scope['type']) ? trim($scope['value'] ?? '') : null,
-                ]);
-            }
 
-            Role::clearPermissionCache($savedRole->name);
+                $addedPermissions = array_values(array_diff($selectedPermissions, $previousPermissionIds));
+                $removedPermissions = array_values(array_diff($previousPermissionIds, $selectedPermissions));
+
+                Role::clearPermissionCache($savedRole->name);
+            });
         });
+
+        $newRoleValues = [
+            'label' => $savedRole->label,
+            'color' => $savedRole->color,
+            'can_access_admin' => (bool) $savedRole->can_access_admin,
+            'parent_role_name' => $savedRole->parent_role_name,
+        ];
 
         $description = $this->isEdit
             ? "Rôle modifié : {$savedRole->label} ({$savedRole->name})"
             : "Nouveau rôle créé : {$savedRole->label} ({$savedRole->name})";
+
+        if ($this->isEdit) {
+            $summary = [];
+            if ($addedPermissions !== []) {
+                $summary[] = count($addedPermissions).' permission(s) ajoutée(s)';
+            }
+            if ($removedPermissions !== []) {
+                $summary[] = count($removedPermissions).' permission(s) retirée(s)';
+            }
+            if ($summary !== []) {
+                $description .= ' — '.implode(', ', $summary);
+            }
+        } else {
+            $description .= ' — '.count($selectedPermissions).' permission(s)';
+        }
+
+        if ($this->isEdit) {
+            $oldValues = [];
+            $newValues = [];
+            foreach ($oldRoleValues as $field => $value) {
+                if (($newRoleValues[$field] ?? null) != $value) {
+                    $oldValues[$field] = $value;
+                    $newValues[$field] = $newRoleValues[$field] ?? null;
+                }
+            }
+            if ($removedPermissions !== []) {
+                $oldValues['permissions_removed'] = $removedPermissions;
+            }
+            if ($addedPermissions !== []) {
+                $newValues['permissions_added'] = $addedPermissions;
+            }
+            $newValues['permissions_total'] = count($selectedPermissions);
+        } else {
+            $oldValues = null;
+            $newValues = array_merge($newRoleValues, ['permissions_total' => count($selectedPermissions)]);
+        }
+
         AuditLog::record($action, $description, [
             'module' => 'gestion_roles',
             'category' => 'roles',
             'subject' => $savedRole,
-            'new_values' => ['permissions' => $this->selected, 'parent_role_name' => $this->parentRoleName ?: null],
+            'old_values' => $oldValues ?: null,
+            'new_values' => $newValues,
         ]);
-        AdminActivityLog::log($this->isEdit ? 'role_updated' : 'role_created', $description, Role::class, $savedRole->id);
+
+        // Keep the legacy activity feed in sync without dual-writing a second
+        // audit row (the summary above already covers this save).
+        AuditLog::withoutRecording(function () use ($description, $savedRole) {
+            AdminActivityLog::log(
+                $this->isEdit ? 'role_updated' : 'role_created',
+                $description,
+                Role::class,
+                $savedRole->id
+            );
+        });
 
         session()->flash('success', 'Rôle enregistré avec succès.');
 
         return redirect()->route('admin.roles.index');
+    }
+
+    protected function permissionIdsForRole(Role $role): array
+    {
+        $definitions = config('modules.definitions', []);
+        $ids = [];
+
+        foreach ($role->permissions as $permission) {
+            $module = $permission->module_key;
+            if (empty($permission->action) && empty($permission->category)) {
+                // Legacy wildcard row: expand it so the diff compares like with like.
+                $description = PermissionCatalog::describeModule($module, $definitions[$module] ?? ['label' => $module]);
+                $ids = array_merge($ids, PermissionCatalog::permissionIdsForModule($module, $description));
+            } else {
+                $ids[] = "{$module}.{$permission->category}.{$permission->action}";
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     protected function technicalName(): string

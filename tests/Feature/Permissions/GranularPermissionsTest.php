@@ -2,12 +2,16 @@
 
 namespace Tests\Feature\Permissions;
 
+use App\Livewire\Admin\Candidat\ShowCandidat;
 use App\Livewire\Admin\Roles\RoleForm;
 use App\Livewire\Admin\User\UserRoleAssignment;
+use App\Models\AuditLog;
+use App\Models\Candidat;
 use App\Models\Role;
 use App\Models\RolePermission;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -56,6 +60,18 @@ class GranularPermissionsTest extends TestCase
         }
 
         return $user;
+    }
+
+    private function makeCandidat(bool $active = true): Candidat
+    {
+        return Candidat::create([
+            'login' => 'cand-'.uniqid(),
+            'password' => bcrypt('password'),
+            'nom' => 'Candidat',
+            'prenom' => 'Test',
+            'email' => 'cand-'.uniqid().'@example.com',
+            'is_active' => $active,
+        ]);
     }
 
     private function superAdmin(): User
@@ -191,6 +207,61 @@ class GranularPermissionsTest extends TestCase
         $user = $this->makeUser(['form_viewer']);
 
         $this->actingAs($user)->get('/admin/console/formulaires/999/edit')->assertForbidden();
+    }
+
+    public function test_role_save_logs_one_summary_entry_with_permission_diff(): void
+    {
+        $this->actingAs($this->superAdmin());
+
+        Livewire::test(RoleForm::class)
+            ->set('roleLabel', 'Role Journal')
+            ->set('selected', ['finance.transactions.view'])
+            ->call('save');
+
+        $role = Role::where('label', 'Role Journal')->firstOrFail();
+        DB::table('audit_logs')->delete();
+
+        Livewire::test(RoleForm::class, ['id' => $role->id])
+            ->set('selected', ['finance.transactions.view', 'finance.transactions.edit'])
+            ->call('save');
+
+        $logs = AuditLog::where('subject_type', Role::class)->where('subject_id', $role->id)->get();
+
+        $this->assertCount(1, $logs);
+        $this->assertSame('update', $logs[0]->action);
+        $this->assertStringContainsString('1 permission(s) ajoutée(s)', $logs[0]->description);
+        $this->assertSame(['finance.transactions.edit'], $logs[0]->new_values['permissions_added']);
+        $this->assertSame(0, AuditLog::where('category', 'permissions')->count());
+    }
+
+    public function test_role_with_candidat_edit_can_open_and_update_candidat(): void
+    {
+        $this->makeRole('candidat_editor', [[
+            'module_key' => 'candidats', 'category' => 'profils', 'action' => 'edit',
+        ]]);
+        $user = $this->makeUser(['candidat_editor']);
+        $candidat = $this->makeCandidat(false);
+
+        $this->actingAs($user)->get('/admin/candidats/'.$candidat->id.'/edit')->assertOk();
+
+        Livewire::actingAs($user)
+            ->test(ShowCandidat::class, ['id' => $candidat->id])
+            ->call('toggleStatus');
+
+        $this->assertTrue((bool) $candidat->fresh()->is_active);
+    }
+
+    public function test_role_without_candidat_edit_cannot_open_candidat_edit(): void
+    {
+        $this->makeRole('candidat_viewer', [[
+            'module_key' => 'candidats', 'category' => 'profils', 'action' => 'view',
+        ]]);
+        $user = $this->makeUser(['candidat_viewer']);
+        $candidat = $this->makeCandidat();
+
+        $this->actingAs($user)
+            ->get('/admin/candidats/'.$candidat->id.'/edit')
+            ->assertForbidden();
     }
 
     public function test_user_role_assignment_supports_multiple_roles(): void

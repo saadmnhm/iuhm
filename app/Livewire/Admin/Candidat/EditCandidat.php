@@ -2,49 +2,69 @@
 
 namespace App\Livewire\Admin\Candidat;
 
-use App\Models\Role;
+use App\Livewire\Concerns\ChecksPermissions;
 use App\Models\Candidat;
-use App\Models\ProjectsList;
-use App\Models\DynamicFormSubmission;
 use App\Models\CandidatFormulaireOrder;
-use Livewire\Component;
-use Livewire\Attributes\Layout;
-use Illuminate\Support\Facades\Hash;
+use App\Models\DynamicFormSubmission;
+use App\Models\ProjectsList;
+use App\Support\Params;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
 
 #[Layout('layouts.admin', ['header' => 'Edit Candidat'])]
 class EditCandidat extends Component
 {
+    use ChecksPermissions;
+
     public $candidatId;
+
     public $matricule;
+
     public $nom;
+
     public $prenom;
+
     public $email;
+
     public $phone;
+
     public $date_naissance;
+
     public $age;
+
     public $address;
+
     public $password;
+
     public $is_active;
+
     public $formation_ranking;
+
     public $ranking_feedback_status = 'pending';
+
     public $ranking_feedback_note = '';
 
     // Admin-side formulaire order settings
     public $selected_project_id = null;
+
     public array $projectOptions = [];
+
     public array $formOrderItems = [];
+
     public array $customOrders = [];
+
     public array $globalOrders = [];
+
     public array $lockedOrders = [];
 
     public function mount($id)
     {
-        $currentUser = auth()->user();
+        if (! $this->canModuleAction('candidats', 'edit')) {
+            session()->flash('error', "Vous n'avez pas la permission de modifier les candidats.");
 
-        if (!(Role::isDevelopmentAccessLocked() && Role::canBypassDevelopmentLock($currentUser->role)) && !$currentUser->isSuperAdmin()) {
-            session()->flash('error', 'Only super admins can edit candidats.');
-            return redirect()->route('admin.users.index');
+            return redirect()->route('admin.dashboard');
         }
 
         $candidat = Candidat::findOrFail($id);
@@ -63,7 +83,7 @@ class EditCandidat extends Component
         $this->ranking_feedback_note = $candidat->ranking_feedback_note ?? '';
 
         $this->loadProjectOptions();
-        if (!empty($this->projectOptions)) {
+        if (! empty($this->projectOptions)) {
             $this->selected_project_id = $this->projectOptions[0]['id'];
             $this->loadProjectFormOrders();
         }
@@ -74,7 +94,7 @@ class EditCandidat extends Component
         $rules = [
             'nom' => 'required|string|max:255',
             'prenom' => 'required|string|max:255',
-            'email' => 'required|email|unique:candidat,email,' . $this->candidatId,
+            'email' => 'required|email|unique:candidat,email,'.$this->candidatId,
             'phone' => 'nullable|string|max:255',
             'date_naissance' => 'nullable|date',
             'address' => 'nullable|string|max:255',
@@ -86,7 +106,7 @@ class EditCandidat extends Component
         ];
 
         if ($this->password) {
-            $rules['password'] = 'min:' . \App\Support\Params::int('general.security.password_min_length', 6);
+            $rules['password'] = 'min:'.Params::int('general.security.password_min_length', 6);
         }
 
         return $rules;
@@ -94,11 +114,10 @@ class EditCandidat extends Component
 
     public function updateCandidat()
     {
-        $currentUser = auth()->user();
+        if (! $this->canModuleAction('candidats', 'edit')) {
+            session()->flash('error', "Vous n'avez pas la permission de modifier les candidats.");
 
-        if (!(Role::isDevelopmentAccessLocked() && Role::canBypassDevelopmentLock($currentUser->role)) && !$currentUser->isSuperAdmin()) {
-            session()->flash('error', 'Only super admins can edit candidats.');
-            return redirect()->route('admin.candidats.index');
+            return redirect()->route('admin.candidats.show', $this->candidatId);
         }
 
         $this->validate();
@@ -127,6 +146,7 @@ class EditCandidat extends Component
         $candidat->update($data);
 
         session()->flash('success', 'Candidat updated successfully!');
+
         return redirect()->route('admin.candidats.show', $candidat->id);
     }
 
@@ -138,10 +158,12 @@ class EditCandidat extends Component
     protected function loadProjectOptions(): void
     {
         $projects = ProjectsList::withCount(['formulaires' => function ($q) {
-                $q->where('programe_formulaire.status', 'active');
-            }])
+            $q->where('programe_formulaire.status', 'active');
+        }])
             ->where('is_active', true)
-            ->having('formulaires_count', '>', 0)
+            ->whereHas('formulaires', function ($q) {
+                $q->where('programe_formulaire.status', 'active');
+            })
             ->orderBy('sort_order')
             ->get();
 
@@ -160,17 +182,17 @@ class EditCandidat extends Component
         $this->globalOrders = [];
         $this->lockedOrders = [];
 
-        if (!$this->selected_project_id) {
+        if (! $this->selected_project_id) {
             return;
         }
 
         $project = ProjectsList::with(['formulaires' => function ($q) {
-                $q->where('programe_formulaire.status', 'active')
-                    ->orderBy('programe_formulaire.order');
-            }])
+            $q->where('programe_formulaire.status', 'active')
+                ->orderBy('programe_formulaire.order');
+        }])
             ->find($this->selected_project_id);
 
-        if (!$project) {
+        if (! $project) {
             return;
         }
 
@@ -192,7 +214,7 @@ class EditCandidat extends Component
                 ? (int) $customOrdersMap->get($form->id)->order
                 : $globalOrder;
 
-            $locked = (bool) (($sub?->is_submitted ?? false) || in_array($sub?->status, \App\Support\Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved']), true));
+            $locked = (bool) (($sub?->is_submitted ?? false) || in_array($sub?->status, Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved']), true));
 
             $this->globalOrders[$form->id] = $globalOrder;
             $this->customOrders[$form->id] = $effectiveOrder;
@@ -212,8 +234,9 @@ class EditCandidat extends Component
 
     public function saveProjectFormOrders(): void
     {
-        if (!$this->selected_project_id) {
+        if (! $this->selected_project_id) {
             session()->flash('error', 'Sélectionnez un projet.');
+
             return;
         }
 
@@ -233,6 +256,7 @@ class EditCandidat extends Component
                         ->where('programe_id', $this->selected_project_id)
                         ->where('formulaire_id', $formId)
                         ->delete();
+
                     continue;
                 }
 
