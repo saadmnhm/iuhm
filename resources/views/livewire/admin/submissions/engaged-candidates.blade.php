@@ -1,4 +1,4 @@
-<div class="max-w-7xl mx-auto">
+<div class="">
 
     {{-- Flash messages --}}
     @if(session()->has('success'))
@@ -52,7 +52,7 @@
                     <p class="text-3xl font-bold text-[#0f1d57] mt-1">{{ number_format($stats['total']) }}</p>
                 </div>
                 <div class="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center">
-                    <i class="ri-file-signature-line text-[#0f1d57] text-xl"></i>
+                    <i class="ri-file-edit-line text-[#0f1d57] text-xl"></i>
                 </div>
             </div>
         </div>

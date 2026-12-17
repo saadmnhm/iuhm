@@ -371,28 +371,7 @@
                 @endif
             </div>
 
-            {{-- Recent logs --}}
-            <div class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-                <div class="border-b border-gray-100 px-6 py-4">
-                    <h3 class="text-lg font-semibold text-gray-900">Historique candidat (logs)</h3>
-                </div>
-                <div class="max-h-96 space-y-3 overflow-y-auto p-4">
-                    @forelse ($recentLogs as $log)
-                        <div class="rounded-lg border border-gray-200 p-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="text-sm font-semibold text-gray-800">{{ $log->action }}</div>
-                                <div class="text-xs text-gray-400">{{ $log->created_at?->format('d/m/Y H:i') }}</div>
-                            </div>
-                            <div class="mt-1 text-sm text-gray-600">{{ $log->description }}</div>
-                            <div class="mt-1 text-xs text-gray-400">
-                                Par : {{ $log->user?->name ?? 'Système' }} · IP : {{ $log->ip_address }}
-                            </div>
-                        </div>
-                    @empty
-                        <p class="text-sm text-gray-500">Aucun log trouvé pour ce candidat.</p>
-                    @endforelse
-                </div>
-            </div>
+           
         </div>
 
         {{-- Sidebar --}}
