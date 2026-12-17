@@ -147,6 +147,17 @@
                 @endcanmodule
             @endif
 
+            @if(request()->is('admin/all-submissions*') || request()->is('admin/candidats-engages*') || request()->is('admin/my-submissions*'))
+                @canmodule('all_submissions')
+                    <a wire:navigate href="{{ route('admin.all.submissions') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.all.submissions*') ? 'bg-[#DCFCE7] font-medium' : '' }}">
+                        <i class="ri-briefcase-line mr-1"></i> Gestion des Submissions
+                    </a>
+                    <a wire:navigate href="{{ route('admin.candidats.engages') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.candidats.engages*') ? 'bg-[#DCFCE7] font-medium' : '' }}">
+                        <i class="ri-user-follow-line mr-1"></i> Candidats engagés
+                    </a>
+                @endcanmodule
+            @endif
+
 
 <!-- 
             <div x-data="{ open: false }">

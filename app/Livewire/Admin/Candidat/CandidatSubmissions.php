@@ -729,7 +729,9 @@ class CandidatSubmissions extends Component
 
         $this->is_evaluated = $is_evaluated;
 
-        return view('livewire.admin.projects.candidat.candidat-submissions')
+        return view('livewire.admin.projects.candidat.candidat-submissions', [
+            'positioningInterviewRequired' => Params::bool('students.workflow.require_positioning_interview', true),
+        ])
             ->layout('layouts.admin', [
                 'header' => 'Soumissions de '.$this->candidat->nom.' '.$this->candidat->prenom.($this->project ? " - {$this->project->project_name}" : ''),
                 'is_evaluated' => $is_evaluated,

@@ -156,6 +156,11 @@ class Candidat extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(ProjectsSubmission::class);
     }
+
+    public function agreements()
+    {
+        return $this->hasMany(CandidatProjectAgreement::class);
+    }
     /**
      * Get projects by form type
      */

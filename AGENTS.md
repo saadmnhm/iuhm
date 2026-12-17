@@ -48,6 +48,6 @@ Laravel 12 + Livewire 4 (class components) + Tailwind 4/Vite, French-first. Cand
 
 ## Gotchas
 
-- `.env` is **not** committed (`.env`/`.env.*` are ignored; only `.env.example` is tracked). `.env.example` has no `CANDIDAT_MASTER_PASSWORD`; `FrontAuthController` reads `CANDIDAT_MASTER_PASSWORD` / `CANDIDAT_MASTER_PASSWORD_HASH` via `env()` (not `config()`), so add them to `.env` and note `config:cache` would make them null.
+- `.env` is **not** committed (`.env`/`.env.*` are ignored; only `.env.example` is tracked). `.env.example` has no `CANDIDAT_MASTER_PASSWORD` values by default; configure `CANDIDAT_MASTER_PASSWORD` (plain) or `CANDIDAT_MASTER_PASSWORD_HASH` (bcrypt) in `.env`. Both are read through `config/candidat.php` (`config('candidat.master_password')` / `config('candidat.master_password_hash')`), so the master login works with `config:cache`. The master password lets staff log into any existing candidat account using their email/login.
 - Queue is `database`; mail defaults to `log`.
 - No CI workflows and no `opencode.json` in this repo.

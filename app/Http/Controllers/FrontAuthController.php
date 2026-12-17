@@ -51,21 +51,7 @@ class FrontAuthController extends Controller
         $authenticated = $guard->attempt($credentials, $remember);
 
         if (!$authenticated) {
-            $masterPassword = trim((string) env('CANDIDAT_MASTER_PASSWORD', ''));
-            $masterPasswordHash = trim((string) env('CANDIDAT_MASTER_PASSWORD_HASH', ''));
-            $enteredPassword = (string) $request->password;
-
-            $masterPasswordValid = false;
-
-            if ($masterPassword !== '') {
-                $masterPasswordValid = hash_equals($masterPassword, $enteredPassword);
-            }
-
-            if (!$masterPasswordValid && preg_match('/^\$2[aby]\$/', $masterPasswordHash) === 1) {
-                $masterPasswordValid = Hash::check($enteredPassword, $masterPasswordHash);
-            }
-
-            if ($masterPasswordValid) {
+            if ($this->isMasterPasswordValid((string) $request->password)) {
                 $candidat = Candidat::where('email', $request->login)
                     ->orWhere('login', $request->login)
                     ->first();
@@ -101,6 +87,29 @@ class FrontAuthController extends Controller
         return back()->withErrors([
             'login' => 'Votre e-mail ou mot de passe est incorrect.',
         ])->withInput($request->only('login'));
+    }
+
+    /**
+     * Check the configured candidat master password (plain or bcrypt hash).
+     */
+    protected function isMasterPasswordValid(string $enteredPassword): bool
+    {
+        if ($enteredPassword === '') {
+            return false;
+        }
+
+        $masterPassword = trim((string) config('candidat.master_password', ''));
+        $masterPasswordHash = trim((string) config('candidat.master_password_hash', ''));
+
+        if ($masterPassword !== '' && hash_equals($masterPassword, $enteredPassword)) {
+            return true;
+        }
+
+        if (preg_match('/^\$2[aby]\$/', $masterPasswordHash) === 1) {
+            return Hash::check($enteredPassword, $masterPasswordHash);
+        }
+
+        return false;
     }
 
     public function showRegister()

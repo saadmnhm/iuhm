@@ -75,9 +75,11 @@ class ProjectDetail extends Component
         $hasAnyFormSubmission = DynamicFormSubmission::where('candidat_id', $candidatId)
             ->where('programe_id', $this->projectId)
             ->exists();
-        $interviewValidated = $hasAnyFormSubmission
+        $requireValidation = \App\Support\Params::bool('students.workflow.require_positioning_interview', true);
+        $interviewValidated = ! $requireValidation
+            || $hasAnyFormSubmission
             || (bool) ($this->ProjectsSubmission?->isPositioningInterviewValidated());
-        $this->interviewRequired = !$interviewValidated;
+        $this->interviewRequired = ! $interviewValidated;
         $this->interviewValidated = $interviewValidated;
 
         $customOrders = collect();

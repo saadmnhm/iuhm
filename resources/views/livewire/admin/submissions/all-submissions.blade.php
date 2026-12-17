@@ -48,9 +48,18 @@
     @endphp
 
     {{-- ══ Page Header ══ --}}
-    <div class="mb-6">
-        <h1 class="iuhm_title_1">Gestion des Submissions</h1>
-        <p class="text-sm text-gray-500 mt-1">Suivi et gestion de toutes les candidatures soumises.</p>
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <h1 class="iuhm_title_1">Gestion des Submissions</h1>
+            <p class="text-sm text-gray-500 mt-1">Suivi et gestion de toutes les candidatures soumises.</p>
+        </div>
+        @canmodule('all_submissions')
+        <a href="{{ route('admin.candidats.engages') }}"
+           class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-[#0f1d57] shadow-sm hover:bg-slate-50">
+            <i class="ri-user-follow-line"></i>
+            Candidats engagés
+        </a>
+        @endcanmodule
     </div>
 
     {{-- ══ Info banner ══ --}}

@@ -98,7 +98,9 @@ class ProjectFormulaireView extends Component
         $hasAnyFormSubmission = DynamicFormSubmission::where('candidat_id', $candidatId)
             ->where('programe_id', $this->projectId)
             ->exists();
-        $interviewValidated = $hasAnyFormSubmission
+        $requireValidation = \App\Support\Params::bool('students.workflow.require_positioning_interview', true);
+        $interviewValidated = ! $requireValidation
+            || $hasAnyFormSubmission
             || (bool) ($projectSubmission?->isPositioningInterviewValidated());
         if (!$interviewValidated) {
             session()->flash('alert', [

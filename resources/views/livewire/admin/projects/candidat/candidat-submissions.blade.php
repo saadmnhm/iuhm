@@ -112,7 +112,24 @@
             </div>
 
             {{-- Entretien de positionnement --}}
-            @if($project && $candidatSubmissions)
+            @if(($positioningInterviewRequired ?? true) === false)
+            <div class="mt-8">
+                <div class="bg-blue-50 rounded-2xl shadow-sm border border-blue-200 p-6">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-blue-100 text-blue-700">
+                            <i class="ri-information-line text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-base font-bold text-[#0a1128]">Étape de positionnement désactivée</h4>
+                            <p class="text-sm text-blue-800 mt-1">
+                                Le paramètre « Validation obligatoire avant le premier formulaire » est désactivé.
+                                Le candidat accède directement au premier formulaire après l'acceptation des conditions.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @elseif($project && $candidatSubmissions)
             <div class="mt-8">
                 <div class="bg-white rounded-2xl shadow-sm border {{ $candidatSubmissions->positioning_interview_validated_at ? 'border-green-200' : 'border-amber-300' }} p-6">
                     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">

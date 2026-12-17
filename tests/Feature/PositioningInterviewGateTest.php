@@ -11,6 +11,7 @@ use App\Models\DynamicForm;
 use App\Models\ProjectsList;
 use App\Models\ProjectsSubmission;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -124,6 +125,44 @@ class PositioningInterviewGateTest extends TestCase
             ->assertDontSee('Entretien de positionnement obligatoire')
             ->call('startFormulaire', 0)
             ->assertRedirect();
+    }
+
+    public function test_disabling_parameter_grants_direct_access_to_first_form(): void
+    {
+        Config::set('params.students.workflow.require_positioning_interview.value', false);
+
+        [$project, $form] = $this->makeProjectWithForm();
+        $candidat = $this->makeCandidat();
+        $this->agree($candidat, $project);
+        $this->actingAs($candidat, 'candidat');
+
+        Livewire::test(ProjectDetail::class, ['id' => $project->id])
+            ->assertSet('interviewRequired', false)
+            ->call('startFormulaire', 0)
+            ->assertRedirect();
+
+        Livewire::test(ProjectFormulaireView::class, [
+            'projectId' => $project->id,
+            'formulaireSlug' => $form->slug,
+            'order' => 1,
+        ])->assertSet('formulaire.id', $form->id);
+    }
+
+    public function test_disabling_parameter_skips_interview_required_flash_after_agreement(): void
+    {
+        Config::set('params.students.workflow.require_positioning_interview.value', false);
+
+        $candidat = $this->makeCandidat();
+        $project = ProjectsList::create(['project_name' => 'Projet Test', 'is_active' => true]);
+        $this->actingAs($candidat, 'candidat');
+
+        Livewire::test(ProjectConditionAgreement::class, ['id' => $project->id])
+            ->set('acceptConditions', true)
+            ->set('projectIdea', 'Un projet de développement local')
+            ->set('howKnew', 'Via les réseaux sociaux')
+            ->call('agreeAndContinue')
+            ->assertRedirect(route('user.project.detail', $project->id))
+            ->assertSessionMissing('interview_required');
     }
 
     public function test_formulaire_view_redirects_until_interview_is_validated(): void

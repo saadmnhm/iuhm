@@ -9,6 +9,7 @@ return [
             'parameters' => [
                 'locked_statuses' => ['label' => 'Statuts verrouillés', 'description' => 'Statuts de soumission qui verrouillent le formulaire côté candidat.', 'type' => 'array', 'value' => ['submitted', 'in_review', 'approved'], 'default' => ['submitted', 'in_review', 'approved']],
                 'unlock_on_status' => ['label' => 'Statut de déblocage par défaut', 'description' => 'Statut requis par défaut pour débloquer le formulaire suivant d\'un programme.', 'type' => 'select', 'value' => 'approved', 'default' => 'approved', 'options' => ['submitted' => 'Soumis', 'in_review' => 'En révision', 'approved' => 'Approuvé', 'rejected' => 'Rejeté']],
+                'require_positioning_interview' => ['label' => 'Validation obligatoire avant le premier formulaire', 'description' => 'Active l\'étape obligatoire d\'entretien de positionnement et de validation par l\'équipe avant l\'accès au premier formulaire. Désactivé : le candidat accède directement au premier formulaire après acceptation des conditions.', 'type' => 'boolean', 'value' => true, 'default' => true],
             ],
         ],
         'formation_review' => [

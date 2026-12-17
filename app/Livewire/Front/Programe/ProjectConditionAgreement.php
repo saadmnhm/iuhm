@@ -5,6 +5,7 @@ namespace App\Livewire\Front\Programe;
 use App\Models\CandidatProjectAgreement;
 use App\Models\ProjectsList;
 use App\Models\ProjectsSubmission;
+use App\Support\Params;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -61,9 +62,15 @@ class ProjectConditionAgreement extends Component
             ]
         );
 
-        return redirect()->route('user.project.detail', $this->projectId)
-            ->with('interview_required', true)
-            ->with('success', 'Engagement accepté. Un entretien de positionnement en présentiel avec l\'équipe est obligatoire avant d\'accéder au premier formulaire.');
+        $redirect = redirect()->route('user.project.detail', $this->projectId);
+
+        if (Params::bool('students.workflow.require_positioning_interview', true)) {
+            return $redirect
+                ->with('interview_required', true)
+                ->with('success', 'Engagement accepté. Un entretien de positionnement en présentiel avec l\'équipe est obligatoire avant d\'accéder au premier formulaire.');
+        }
+
+        return $redirect->with('success', 'Engagement accepté. Vous pouvez maintenant accéder au premier formulaire.');
     }
 
     public function render()

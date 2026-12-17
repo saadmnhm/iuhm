@@ -139,6 +139,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/console/audit-logs', \App\Livewire\Admin\Logs\AuditCenter::class)->name('audit.index')->middleware('module:activity_logs');
         Route::get('/my-submissions', \App\Livewire\Admin\Submissions\MyAssignedSubmissions::class)->name('my.submissions')->middleware('module:my_submissions');
         Route::get('/all-submissions', \App\Livewire\Admin\Submissions\AllSubmissions::class)->name('all.submissions')->middleware('module:all_submissions');
+        Route::get('/candidats-engages', \App\Livewire\Admin\Submissions\EngagedCandidates::class)->name('candidats.engages')->middleware('module:all_submissions');
         Route::get('/console/association-parameters', \App\Livewire\Admin\Settings\AssociationParameters::class)->name('association.parameters')->middleware('module:association_parameters');
         
         
