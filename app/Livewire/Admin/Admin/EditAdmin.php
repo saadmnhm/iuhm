@@ -4,27 +4,37 @@ namespace App\Livewire\Admin\Admin;
 
 use App\Models\Role;
 use App\Models\User;
-use Livewire\Component;
-use Livewire\Attributes\Layout;
+use App\Support\Params;
 use Illuminate\Support\Facades\Hash;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
 
-#[Layout('layouts.admin', ['header' => 'Edit Admin'])]
+#[Layout('layouts.admin', ['header' => 'Modifier un administrateur'])]
 class EditAdmin extends Component
 {
     public $userId;
+
     public $nom;
+
     public $prenom;
+
     public $email;
+
+    public $phone;
+
     public $password;
+
     public $role;
+
     public $is_active;
 
     public function mount($id)
     {
         $currentUser = auth()->user();
 
-        if (!(Role::isDevelopmentAccessLocked() && Role::canBypassDevelopmentLock($currentUser->role)) && !$currentUser->isSuperAdmin()) {
+        if (! (Role::isDevelopmentAccessLocked() && Role::canBypassDevelopmentLock($currentUser->role)) && ! $currentUser->isSuperAdmin()) {
             session()->flash('error', 'Only super admins can edit users.');
+
             return redirect()->route('admin.users.index');
         }
 
@@ -33,6 +43,7 @@ class EditAdmin extends Component
         $this->nom = $user->nom;
         $this->prenom = $user->prenom;
         $this->email = $user->email;
+        $this->phone = $user->phone ?? '';
         $this->role = $user->role;
         $this->is_active = $user->is_active ?? true;
     }
@@ -42,13 +53,14 @@ class EditAdmin extends Component
         $rules = [
             'nom' => 'required|string|max:255',
             'prenom' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $this->userId,
-            'role' => ['required', 'string', 'in:' . implode(',', Role::pluck('name')->toArray())],
+            'email' => 'required|email|unique:users,email,'.$this->userId,
+            'phone' => 'nullable|string|max:20',
+            'role' => ['required', 'string', 'in:'.implode(',', Role::pluck('name')->toArray())],
             'is_active' => 'boolean',
         ];
 
         if ($this->password) {
-            $rules['password'] = 'min:' . \App\Support\Params::int('general.security.password_min_length', 6);
+            $rules['password'] = 'min:'.Params::int('general.security.password_min_length', 6);
         }
 
         return $rules;
@@ -58,8 +70,9 @@ class EditAdmin extends Component
     {
         $currentUser = auth()->user();
 
-        if (!(Role::isDevelopmentAccessLocked() && Role::canBypassDevelopmentLock($currentUser->role)) && !$currentUser->isSuperAdmin()) {
+        if (! (Role::isDevelopmentAccessLocked() && Role::canBypassDevelopmentLock($currentUser->role)) && ! $currentUser->isSuperAdmin()) {
             session()->flash('error', 'Only super admins can edit users.');
+
             return redirect()->route('admin.users.index');
         }
 
@@ -71,6 +84,7 @@ class EditAdmin extends Component
             'nom' => $this->nom,
             'prenom' => $this->prenom,
             'email' => $this->email,
+            'phone' => $this->phone ?: null,
             'role' => $this->role,
             'is_active' => $this->is_active,
         ];
@@ -83,11 +97,12 @@ class EditAdmin extends Component
         $user->syncRoleNames([$this->role]);
 
         session()->flash('success', 'User updated successfully!');
+
         return redirect()->route('admin.users.show', $user->id);
     }
 
     public function render()
     {
-        return view('livewire.admin.users.edit-user');
+        return view('livewire.admin.admin.edit-admin');
     }
 }

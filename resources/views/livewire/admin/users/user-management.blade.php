@@ -8,9 +8,16 @@
                 <p class="text-gray-600 text-[18px] mt-2">Gérer les hiérarchies organisationnelles en créant des autorisations granulaires pour les membres de l'équipe au sein de l'écosystème Initiative Urbaine</p>
             </div>
             @if(in_array($currentUserRole, ['admin', 'super_admin'], true))
-            <button type="button" @click="$dispatch('user-modal-open', { mode: 'create', userType: 'admin' })" class="w-75 h-12.5 text-center p-2 content-center bg-[#1B264F] text-white text-[16px] font-normal rounded-full hover:bg-gray-800 transition">
+            @canaction('users', 'add')
+            <a x-show="tab === 'users'" href="{{ route('admin.users.create') }}" wire:navigate class="w-75 h-12.5 text-center p-2 content-center bg-[#1B264F] text-white text-[16px] font-normal rounded-full hover:bg-gray-800 transition inline-flex items-center justify-center">
                 <i class="ri-shield-user-line text-[19px] relative right-1" ></i> Créer un utilisateur
-            </button>
+            </a>
+            @endcanaction
+            @canaction('candidats', 'edit')
+            <a x-show="tab === 'beneficiaries'" x-cloak href="{{ route('admin.candidats.create') }}" wire:navigate class="w-75 h-12.5 text-center p-2 content-center bg-[#1B264F] text-white text-[16px] font-normal rounded-full hover:bg-gray-800 transition inline-flex items-center justify-center">
+                <i class="ri-user-add-line text-[19px] relative right-1" ></i> Créer un bénéficiaire
+            </a>
+            @endcanaction
             @endif
         </div>
     </div>
@@ -163,11 +170,13 @@
                                     </td>
                                     <td class="px-6 py-4 text-sm text-center">
                                         <div class="flex justify-center gap-2">
-                                            <button type="button" @click="$dispatch('user-modal-open', { mode: 'edit', id: {{ $user->id }}, userType: 'admin', nom: @js($user->nom), prenom: @js($user->prenom), email: @js($user->email), phone: @js($user->phone ?? ''), role: @js($user->role), is_active: {{ $user->is_active ? 'true' : 'false' }} })"
-                                               class="p-2 text-gray-600 hover:text-[#04103A] hover:bg-gray-100 rounded-lg transition"
-                                               title="Edit">
-                                                <i class="ri-pencil-line"></i>
-                                            </button>
+                                            @if($currentUserRole === 'super_admin')
+                                                <a href="{{ route('admin.users.edit', $user->id) }}" wire:navigate
+                                                   class="p-2 text-gray-600 hover:text-[#04103A] hover:bg-gray-100 rounded-lg transition"
+                                                   title="Modifier">
+                                                    <i class="ri-pencil-line"></i>
+                                                </a>
+                                            @endif
                                             @if($currentUserRole === 'super_admin')
                                                 <button wire:click="openDeleteModal({{ $user->id }})"
                                                     class="p-2 text-red-600 hover:text-red-900 hover:bg-red-100 rounded-lg transition"
@@ -280,11 +289,11 @@
                                             title="Profil candidat">
                                                 <i class="ri-user-line text-sm"></i>
                                             </a>
-                                            <button type="button" @click="$dispatch('user-modal-open', { mode: 'edit', id: {{ $item->id }}, userType: 'candidat', nom: @js($item->nom), prenom: @js($item->prenom), email: @js($item->email), phone: @js($item->phone ?? ''), is_active: {{ $item->is_active ? 'true' : 'false' }} })"
+                                            <a href="{{ route('admin.candidats.edit', $item->id) }}" wire:navigate
                                                class="p-2 text-gray-600 hover:text-[#04103A] hover:bg-gray-100 rounded-lg transition"
-                                               title="Edit">
+                                               title="Modifier">
                                                 <i class="ri-pencil-line"></i>
-                                            </button>
+                                            </a>
                                             
                                             @if($currentUserRole === 'super_admin')
                                                 <button wire:click="openDeleteModal({{ $item->id }})"
@@ -396,9 +405,6 @@
         </div>
 
     </div>
-
-    {{-- include cleaned modal to avoid duplicates and ensure correct bindings --}}
-    @include('livewire.admin.users.user-management-modal-clean')
 
     <!-- Delete Confirmation Modal -->
     <div x-data="{ open: @entangle('showDeleteModal').live }" x-cloak>

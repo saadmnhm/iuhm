@@ -27,6 +27,7 @@ use App\Livewire\Admin\Article\ArticleForm;
 use App\Livewire\Admin\Article\ArticleManagement;
 use App\Livewire\Admin\Candidat\CandidatEvaluationCreate;
 use App\Livewire\Admin\Candidat\CandidatSubmissions;
+use App\Livewire\Admin\Candidat\CreateCandidat;
 use App\Livewire\Admin\Candidat\EditCandidat;
 use App\Livewire\Admin\Candidat\ShowCandidat;
 use App\Livewire\Admin\Chat\BroadcastMessage;
@@ -167,6 +168,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::permanentRedirect('formulaires', 'console/formulaires');
 
         Route::get('/console/users', UserManagement::class)->name('users.index')->middleware('module:users');
+        Route::get('/candidats/create', CreateCandidat::class)->name('candidats.create')->middleware('module:candidats:edit');
         Route::get('/candidats/{id}', ShowCandidat::class)->name('candidats.show')->middleware('module:candidats');
         Route::get('/candidats/{id}/edit', EditCandidat::class)->name('candidats.edit')->middleware('module:candidats:edit');
         Route::get('/candidats/{id}/print/fiche_inscription', [PrintController::class, 'fiche_inscription'])->name('candidats.print.fiche_inscription')->middleware('module:candidats:print');

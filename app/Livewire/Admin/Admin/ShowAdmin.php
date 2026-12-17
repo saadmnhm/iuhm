@@ -4,10 +4,10 @@ namespace App\Livewire\Admin\Admin;
 
 use App\Models\Role;
 use App\Models\User;
-use Livewire\Component;
 use Livewire\Attributes\Layout;
+use Livewire\Component;
 
-#[Layout('layouts.admin', ['header' => 'View Admin Details'])]
+#[Layout('layouts.admin', ['header' => 'Détails de l\'administrateur'])]
 class ShowAdmin extends Component
 {
     public $user;
@@ -21,18 +21,20 @@ class ShowAdmin extends Component
     {
         $currentUser = auth()->user();
 
-        if (!(Role::isDevelopmentAccessLocked() && Role::canBypassDevelopmentLock($currentUser->role)) && !$currentUser->isSuperAdmin()) {
+        if (! (Role::isDevelopmentAccessLocked() && Role::canBypassDevelopmentLock($currentUser->role)) && ! $currentUser->isSuperAdmin()) {
             session()->flash('error', 'Only super admins can change user status.');
+
             return;
         }
 
         if ($this->user->id === auth()->id()) {
             session()->flash('error', 'You cannot disable your own account.');
+
             return;
         }
 
         $this->user->update([
-            'is_active' => !$this->user->is_active
+            'is_active' => ! $this->user->is_active,
         ]);
 
         session()->flash('success', 'User status updated successfully!');
