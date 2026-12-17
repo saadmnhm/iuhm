@@ -33,6 +33,21 @@
     </div>
     @endif
 
+    {{-- POSITIONING INTERVIEW BANNER --}}
+    @if($interviewRequired)
+    <div class="rounded-xl p-4 mb-6 flex items-start gap-3 bg-amber-50 border border-amber-300" role="alert">
+        <span class="rounded-full flex items-center justify-center flex-shrink-0 w-10 h-10 bg-amber-100">
+            <i class="ri-user-follow-line text-amber-700 text-xl"></i>
+        </span>
+        <div>
+            <div class="font-semibold text-amber-900">{{ $tr('Entretien de positionnement obligatoire', 'مقابلة تحديد الموقف إلزامية') }}</div>
+            <div class="text-sm mt-1 text-amber-800 leading-relaxed">
+                {{ $tr("Votre engagement a bien été enregistré. Vous devez passer un entretien de positionnement en présentiel avec l'équipe et faire valider votre profil avant de pouvoir accéder au premier formulaire.", 'تم تسجيل التزامك. يجب اجتياز مقابلة تحديد الموقف حضورياً مع الفريق والموافقة على ملفك قبل التمكن من الوصول إلى أول استمارة.') }}
+            </div>
+        </div>
+    </div>
+    @endif
+
     {{-- CANDIDAT INFO + STATUS CARD --}}
     <div class="rounded-2xl p-5 mb-6 bg-white border border-gray-200 shadow-sm">
         <div class="flex flex-col lg:flex-row items-start lg:items-center gap-6">

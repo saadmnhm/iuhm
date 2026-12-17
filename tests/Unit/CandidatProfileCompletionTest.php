@@ -26,6 +26,8 @@ class CandidatProfileCompletionTest extends TestCase
             'selected_city' => 'Casablanca',
             'selected_prefecture' => 'Casablanca',
             'address_detail' => '12 rue',
+            'cv_path' => 'candidat-documents/1/cv.pdf',
+            'cin_document_path' => 'candidat-documents/1/cin.pdf',
         ], $overrides));
     }
 

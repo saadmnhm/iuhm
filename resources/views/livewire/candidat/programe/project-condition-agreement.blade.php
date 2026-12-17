@@ -8,6 +8,13 @@
         
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div class="p-6 sm:p-8">
+
+                @if(session('interview_required'))
+                <div class="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+                    <div class="font-semibold mb-1">{{ $tr('Entretien de positionnement obligatoire', 'مقابلة تحديد الموقف إلزامية') }}</div>
+                    <p class="mb-0">{{ $tr("Un entretien de positionnement en présentiel avec l'équipe est obligatoire avant d'accéder au premier formulaire.", 'يجب اجتياز مقابلة تحديد الموقف حضورياً مع الفريق قبل الوصول إلى أول استمارة.') }}</p>
+                </div>
+                @endif
                 
                 <div class="text-center mb-6">
                     <img src="{{ asset('assets/site/images/iuhm_logo.png') }}" alt="Logo IUHM" class="h-20 mx-auto mb-4">

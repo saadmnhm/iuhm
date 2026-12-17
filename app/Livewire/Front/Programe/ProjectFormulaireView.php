@@ -92,6 +92,23 @@ class ProjectFormulaireView extends Component
             return redirect()->route('user.project.conditions', $this->projectId);
         }
 
+        $projectSubmission = ProjectsSubmission::where('candidat_id', $candidatId)
+            ->where('programe_id', $this->projectId)
+            ->first();
+        $hasAnyFormSubmission = DynamicFormSubmission::where('candidat_id', $candidatId)
+            ->where('programe_id', $this->projectId)
+            ->exists();
+        $interviewValidated = $hasAnyFormSubmission
+            || (bool) ($projectSubmission?->isPositioningInterviewValidated());
+        if (!$interviewValidated) {
+            session()->flash('alert', [
+                'type' => 'error',
+                'title' => 'Entretien de positionnement requis',
+                'message' => 'Vous devez passer un entretien de positionnement en présentiel et faire valider votre profil par l\'équipe avant d\'accéder au premier formulaire.',
+            ]);
+            return redirect()->route('user.project.detail', $this->projectId);
+        }
+
         $customOrders = CandidatFormulaireOrder::where('candidat_id', $candidatId)
             ->where('programe_id', $this->projectId)
             ->get()

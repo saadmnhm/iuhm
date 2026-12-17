@@ -106,6 +106,47 @@
             </div>
 
             <div class="flex items-center gap-2 mb-4">
+                <i class="ri-folder-upload-line text-green-700"></i>
+                <h5 class="font-bold text-gray-800 mb-0">{{ $tr('Documents justificatifs', 'الوثائق الثبوتية') }}</h5>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div>
+                    <label class="block text-sm text-gray-500 mb-1">{{ $tr('CV', 'السيرة الذاتية') }} <span class="text-red-500">*</span></label>
+                    <input type="file" wire:model="new_cv" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                        class="block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-green-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-green-700 hover:file:bg-green-100">
+                    <div wire:loading wire:target="new_cv" class="text-xs text-gray-400 mt-1">{{ $tr('Téléversement...', 'جارٍ التحميل...') }}</div>
+                    @error('new_cv') <span class="text-red-500 text-xs block mt-1">{{ $message }}</span> @enderror
+                    @if($cv_path)
+                        <div class="mt-2 flex items-center gap-3 text-xs">
+                            <a href="{{ route('uploads.show', ['path' => ltrim(str_starts_with($cv_path, 'uploads/') ? substr($cv_path, 8) : $cv_path, '/')]) }}" target="_blank" class="inline-flex items-center gap-1 text-green-700 font-semibold hover:underline">
+                                <i class="ri-eye-line"></i>{{ $tr('Voir le CV', 'عرض السيرة الذاتية') }}
+                            </a>
+                            <a href="{{ route('uploads.download', ['path' => ltrim(str_starts_with($cv_path, 'uploads/') ? substr($cv_path, 8) : $cv_path, '/')]) }}" class="inline-flex items-center gap-1 text-gray-600 hover:underline">
+                                <i class="ri-download-2-line"></i>{{ $tr('Télécharger', 'تحميل') }}
+                            </a>
+                        </div>
+                    @endif
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-500 mb-1">{{ $tr('Copie de la CIN', 'نسخة من البطاقة الوطنية') }} <span class="text-red-500">*</span></label>
+                    <input type="file" wire:model="new_cin_document" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                        class="block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-green-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-green-700 hover:file:bg-green-100">
+                    <div wire:loading wire:target="new_cin_document" class="text-xs text-gray-400 mt-1">{{ $tr('Téléversement...', 'جارٍ التحميل...') }}</div>
+                    @error('new_cin_document') <span class="text-red-500 text-xs block mt-1">{{ $message }}</span> @enderror
+                    @if($cin_document_path)
+                        <div class="mt-2 flex items-center gap-3 text-xs">
+                            <a href="{{ route('uploads.show', ['path' => ltrim(str_starts_with($cin_document_path, 'uploads/') ? substr($cin_document_path, 8) : $cin_document_path, '/')]) }}" target="_blank" class="inline-flex items-center gap-1 text-green-700 font-semibold hover:underline">
+                                <i class="ri-eye-line"></i>{{ $tr('Voir la CIN', 'عرض البطاقة الوطنية') }}
+                            </a>
+                            <a href="{{ route('uploads.download', ['path' => ltrim(str_starts_with($cin_document_path, 'uploads/') ? substr($cin_document_path, 8) : $cin_document_path, '/')]) }}" class="inline-flex items-center gap-1 text-gray-600 hover:underline">
+                                <i class="ri-download-2-line"></i>{{ $tr('Télécharger', 'تحميل') }}
+                            </a>
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 mb-4">
                 <i class="ri-map-pin-2-line text-green-700"></i>
                 <h5 class="font-bold text-gray-800 mb-0">{{ $tr('Coordonnées', 'معلومات التواصل') }}</h5>
             </div>

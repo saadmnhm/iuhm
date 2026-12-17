@@ -2,48 +2,76 @@
 
 namespace App\Livewire\Front\Dashboard;
 
-use Livewire\Component;
-use Livewire\Attributes\Layout;
-use Livewire\WithFileUploads;
+use App\Models\MoroccoLocation;
+use App\Support\Params;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use App\Models\MoroccoLocation;
 use Illuminate\Validation\Rule;
-use Carbon\Carbon;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts.app')]
 class Settings extends Component
 {
     use WithFileUploads;
-    
+
     public $candidat;
-    
+
     // Profile Information
     public $nom;
+
     public $prenom;
+
     public $email;
+
     public $cin;
+
     public $date_naissance;
+
     public $age;
+
     public $niveau_etude;
+
     public $specialite;
+
     public $phone;
+
     public $gender;
+
     public $address;
+
     public $selected_region = '';
+
     public $selected_city = '';
+
     public $selected_prefecture = '';
+
     public $selected_location_id = null;
+
     public $address_detail = '';
+
     public $profile_image;
+
     public $new_profile_image;
-    
+
+    public $cv_path;
+
+    public $cin_document_path;
+
+    public $new_cv;
+
+    public $new_cin_document;
+
     // Password Change
     public $current_password;
+
     public $new_password;
+
     public $new_password_confirmation;
-    
+
     public $activeTab = 'profile';
 
     protected $listeners = [
@@ -77,37 +105,53 @@ class Settings extends Component
         $this->address_detail = $this->candidat->address_detail;
 
         $this->profile_image = $this->candidat->profile_image;
+        $this->cv_path = $this->candidat->cv_path;
+        $this->cin_document_path = $this->candidat->cin_document_path;
     }
 
     public function updateProfile()
     {
+        $documentMaxKb = Params::int('documents.upload.attachment_max_kb', 10240);
+        $documentRules = ['file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:'.$documentMaxKb];
+
+        $cvRules = array_merge([blank($this->candidat->cv_path) ? 'required' : 'nullable'], $documentRules);
+        $cinDocumentRules = array_merge([blank($this->candidat->cin_document_path) ? 'required' : 'nullable'], $documentRules);
+
         $validated = $this->validate([
-            'profile_image'       => 'nullable|string',
-            'new_profile_image'   => 'nullable|file|mimes:jpg,jpeg,png,webp|max:' . \App\Support\Params::int('documents.upload.profile_max_kb', 5120),
-            'nom'                 => 'required|string|max:255',
-            'prenom'              => 'required|string|max:255',
-            'cin'                 => ['required', 'string', Rule::unique('candidat', 'cin')->ignore($this->candidat->id)],
-            'email'               => ['required', 'email', 'max:255', Rule::unique('candidat', 'email')->ignore($this->candidat->id)],
-            'date_naissance'      => 'required|date|before:today',
-            'niveau_etude'        => 'required|string|max:255',
-            'specialite'          => 'required|string|max:255',
-            'phone'               => 'required|digits_between:8,20',
-            'gender'              => 'required|string|in:homme,femme',
-            'selected_region'     => 'required|string|max:255',
-            'selected_city'       => 'required|string|max:255',
+            'profile_image' => 'nullable|string',
+            'new_profile_image' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:'.Params::int('documents.upload.profile_max_kb', 5120),
+            'new_cv' => $cvRules,
+            'new_cin_document' => $cinDocumentRules,
+            'nom' => 'required|string|max:255',
+            'prenom' => 'required|string|max:255',
+            'cin' => ['required', 'string', Rule::unique('candidat', 'cin')->ignore($this->candidat->id)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('candidat', 'email')->ignore($this->candidat->id)],
+            'date_naissance' => 'required|date|before:today',
+            'niveau_etude' => 'required|string|max:255',
+            'specialite' => 'required|string|max:255',
+            'phone' => 'required|digits_between:8,20',
+            'gender' => 'required|string|in:homme,femme',
+            'selected_region' => 'required|string|max:255',
+            'selected_city' => 'required|string|max:255',
             'selected_prefecture' => 'required|string|max:255',
-            'address_detail'      => 'required|string|max:500',
+            'address_detail' => 'required|string|max:500',
         ], [
             'new_profile_image.mimes' => 'Image invalide. Formats acceptes: JPG, JPEG, PNG, WEBP.',
+            'new_cv.required' => 'Le CV est obligatoire.',
+            'new_cin_document.required' => 'La copie de la CIN est obligatoire.',
+            'new_cv.file' => 'Le CV doit être un fichier valide.',
+            'new_cin_document.file' => 'La copie de la CIN doit être un fichier valide.',
+            'new_cv.mimes' => 'CV invalide. Formats acceptes: PDF, DOC, DOCX, JPG, JPEG, PNG.',
+            'new_cin_document.mimes' => 'Copie CIN invalide. Formats acceptes: PDF, DOC, DOCX, JPG, JPEG, PNG.',
         ]);
 
         $age = Carbon::parse($validated['date_naissance'])->age;
-        
+
         $locationId = null;
         if (
-            !empty($validated['selected_region'])
-            && !empty($validated['selected_city'])
-            && !empty($validated['selected_prefecture'])
+            ! empty($validated['selected_region'])
+            && ! empty($validated['selected_city'])
+            && ! empty($validated['selected_prefecture'])
         ) {
             $location = MoroccoLocation::query()
                 ->where('region', $validated['selected_region'])
@@ -115,8 +159,9 @@ class Settings extends Component
                 ->where('prefecture', $validated['selected_prefecture'])
                 ->first();
 
-            if (!$location) {
+            if (! $location) {
                 $this->addError('selected_prefecture', 'Localisation invalide. Veuillez choisir une préfecture valide.');
+
                 return;
             }
 
@@ -127,32 +172,44 @@ class Settings extends Component
         if ($this->new_profile_image) {
             // Create directory if it doesn't exist
             $uploadPath = base_path('uploads/profile-images');
-            if (!file_exists($uploadPath)) {
+            if (! file_exists($uploadPath)) {
                 mkdir($uploadPath, 0755, true);
             }
-            
+
             // Generate safe unique filename
-            $ext      = strtolower($this->new_profile_image->getClientOriginalExtension());
+            $ext = strtolower($this->new_profile_image->getClientOriginalExtension());
             $baseName = pathinfo($this->new_profile_image->getClientOriginalName(), PATHINFO_FILENAME);
             $safeName = Str::slug(preg_replace('/[^a-zA-Z0-9\-_ ]/', '', $baseName)) ?: 'image';
-            $filename = time() . '_' . uniqid() . '_' . $safeName . '.' . $ext;
-            $relativePath = 'profile-images/' . $filename;
-            
+            $filename = time().'_'.uniqid().'_'.$safeName.'.'.$ext;
+            $relativePath = 'profile-images/'.$filename;
+
             // Move the file to uploads directory
             $this->new_profile_image->storeAs('profile-images', $filename, 'uploads');
-            
+
             // Delete old image if exists
             if ($this->candidat->profile_image) {
-                $oldImagePath = base_path('uploads/' . $this->candidat->profile_image);
+                $oldImagePath = base_path('uploads/'.$this->candidat->profile_image);
                 if (file_exists($oldImagePath)) {
                     @unlink($oldImagePath);
                 }
             }
-            
+
             $validated['profile_image'] = $relativePath;
         }
 
-        unset($validated['new_profile_image']);
+        if ($this->new_cv) {
+            $oldPath = $this->candidat->cv_path;
+            $validated['cv_path'] = $this->storeCandidatDocument($this->new_cv, 'cv');
+            $this->deleteOldDocument($oldPath);
+        }
+
+        if ($this->new_cin_document) {
+            $oldPath = $this->candidat->cin_document_path;
+            $validated['cin_document_path'] = $this->storeCandidatDocument($this->new_cin_document, 'cin');
+            $this->deleteOldDocument($oldPath);
+        }
+
+        unset($validated['new_profile_image'], $validated['new_cv'], $validated['new_cin_document']);
 
         $validated['morocco_location_id'] = $locationId;
         $validated['address'] = $validated['selected_prefecture'];
@@ -160,31 +217,68 @@ class Settings extends Component
 
         $this->candidat->update($validated);
         $this->age = $age;
-        
-        // Refresh the profile image
-        $this->profile_image = $this->candidat->fresh()->profile_image;
+
+        // Refresh the profile data
+        $fresh = $this->candidat->fresh();
+        $this->profile_image = $fresh->profile_image;
+        $this->cv_path = $fresh->cv_path;
+        $this->cin_document_path = $fresh->cin_document_path;
+        $this->new_cv = null;
+        $this->new_cin_document = null;
 
         $this->dispatch('alert', type: 'success', title: 'Mis à jour', message: 'Profil mis à jour avec succès.');
-        
+
         $this->dispatch('profile-updated');
+    }
+
+    protected function storeCandidatDocument($file, string $prefix): string
+    {
+        $dir = 'candidat-documents/'.$this->candidat->id;
+        $uploadPath = base_path('uploads/'.$dir);
+        if (! file_exists($uploadPath)) {
+            mkdir($uploadPath, 0755, true);
+        }
+
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
+        $baseName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        $safeName = Str::slug(preg_replace('/[^a-zA-Z0-9\-_ ]/', '', $baseName)) ?: $prefix;
+        $filename = $prefix.'_'.time().'_'.uniqid().'_'.$safeName.'.'.$ext;
+
+        $file->storeAs($dir, $filename, 'uploads');
+
+        return $dir.'/'.$filename;
+    }
+
+    protected function deleteOldDocument(?string $path): void
+    {
+        if (blank($path)) {
+            return;
+        }
+
+        $cleanPath = ltrim(str_starts_with($path, 'uploads/') ? substr($path, 8) : $path, '/');
+        $fullPath = base_path('uploads/'.$cleanPath);
+        if (is_file($fullPath)) {
+            @unlink($fullPath);
+        }
     }
 
     public function updatePassword()
     {
         $this->validate([
             'current_password' => 'required',
-            'new_password' => 'required|min:' . \App\Support\Params::int('general.security.password_min_length', 6) . '|confirmed',
+            'new_password' => 'required|min:'.Params::int('general.security.password_min_length', 6).'|confirmed',
         ]);
 
         // Check if current password is correct
-        if (!Hash::check($this->current_password, $this->candidat->password)) {
+        if (! Hash::check($this->current_password, $this->candidat->password)) {
             $this->addError('current_password', 'The current password is incorrect.');
+
             return;
         }
 
         // Update password
         $this->candidat->update([
-            'password' => Hash::make($this->new_password)
+            'password' => Hash::make($this->new_password),
         ]);
 
         // Clear password fields
@@ -219,8 +313,9 @@ class Settings extends Component
 
     public function updatedSelectedPrefecture($value)
     {
-        if (!$value || !$this->selected_region || !$this->selected_city) {
+        if (! $value || ! $this->selected_region || ! $this->selected_city) {
             $this->selected_location_id = null;
+
             return;
         }
 
@@ -240,7 +335,7 @@ class Settings extends Component
             ->pluck('region');
 
         $cities = collect();
-        if (!empty($this->selected_region)) {
+        if (! empty($this->selected_region)) {
             $cities = MoroccoLocation::query()
                 ->where('region', $this->selected_region)
                 ->select('city')
@@ -250,7 +345,7 @@ class Settings extends Component
         }
 
         $prefectures = collect();
-        if (!empty($this->selected_city)) {
+        if (! empty($this->selected_city)) {
             $prefectures = MoroccoLocation::query()
                 ->where('region', $this->selected_region)
                 ->where('city', $this->selected_city)

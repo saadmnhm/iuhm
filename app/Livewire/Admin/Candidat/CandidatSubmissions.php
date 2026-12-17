@@ -2,82 +2,108 @@
 
 namespace App\Livewire\Admin\Candidat;
 
-use Livewire\Component;
-use App\Models\Candidat;
 use App\Models\AdminActivityLog;
-use App\Models\SubmissionHistory;
-use App\Models\ProjectsList;
-use App\Models\DynamicFormSubmission;
-use App\Models\DynamicForm;
-use App\Models\CandidatFormulaireOrder;
+use App\Models\Candidat;
 use App\Models\CandidatEvaluationGrid;
+use App\Models\CandidatFormulaireOrder;
+use App\Models\DynamicFormSubmission;
+use App\Models\ProjectsList;
 use App\Models\ProjectsSubmission;
+use App\Models\SubmissionHistory;
 use App\Models\User;
 use App\Services\FormSubmissionService;
+use App\Support\Params;
 use Illuminate\Support\Facades\DB;
+use Livewire\Component;
 
 class CandidatSubmissions extends Component
 {
     private const SUBMISSION_STATUS_VALUES = ['draft', 'submitted', 'in_review', 'approved', 'rejected'];
 
     public $candidat;
+
     public $candidatId;
+
     public $candidatSubmissions;
+
     public $projectId;
+
     public $project;
+
     public $is_evaluated;
+
     public $statistics = [];
+
     public $submissions = [];
+
     public $dynamicSubmissions = []; // Changed to array to prevent overwriting
+
     public array $customOrders = [];
+
     public array $globalOrders = [];
+
     public array $lockedOrders = [];
 
     // Candidat-level review modal
-    public bool   $showReviewModal    = false;
-    public string $reviewStatus       = 'in_review';
-    public ?int   $reviewerId         = null;
-    public string $reviewNotes        = '';
-    public array  $admins             = [];
+    public bool $showReviewModal = false;
+
+    public string $reviewStatus = 'in_review';
+
+    public ?int $reviewerId = null;
+
+    public string $reviewNotes = '';
+
+    public array $admins = [];
 
     // Fiche modal
     public bool $showFicheModal = false;
 
     public string $formationRanking = '';
 
+    public string $positioningInterviewNotes = '';
+
     // Submission workflow modal
     public bool $showWorkflowModal = false;
+
     public ?int $workflowSubmissionId = null;
+
     public string $workflowStatus = 'in_review';
+
     public string $workflowComment = '';
+
     public bool $stageFormationValidated = false;
+
     public bool $stageCandidateInFormation = false;
+
     public bool $stageAdministrativeValidated = false;
+
     public bool $workflowIsLastForm = false;
+
     public bool $workflowAlreadyAllowed = false;
+
     public array $workflowHistory = [];
 
     public function mount($id, $projectId = null)
     {
         $this->candidatId = $id;
-        $this->candidat   = Candidat::with('reviewer')->findOrFail($id);
+        $this->candidat = Candidat::with('reviewer')->findOrFail($id);
         $this->formationRanking = (string) ($this->candidat->formation_ranking ?? '');
-        
+
         // Optimized: Select nom and prenom, and map to a 'name' key so the frontend array structure remains identical
         $this->admins = User::select('id', 'nom', 'prenom')
             ->orderBy('nom')
             ->get()
-            ->map(function($user) {
+            ->map(function ($user) {
                 return [
                     'id' => $user->id,
-                    'name' => trim($user->nom . ' ' . $user->prenom)
+                    'name' => trim($user->nom.' '.$user->prenom),
                 ];
             })
             ->toArray();
-        
+
         // Get project from URL when provided and valid for this candidat; fallback to first available
         $requestedProjectId = $projectId !== null ? (int) $projectId : null;
-        
+
         $projectExistsForCandidat = false;
         if ($requestedProjectId) {
             $projectExistsForCandidat = DynamicFormSubmission::where('candidat_id', $id)
@@ -91,23 +117,30 @@ class CandidatSubmissions extends Component
             $firstSubmission = DynamicFormSubmission::where('candidat_id', $id)
                 ->whereNotNull('programe_id')
                 ->first();
-            $this->projectId = $firstSubmission->programe_id ?? null;
+            $firstProjectSubmission = $firstSubmission ? null : ProjectsSubmission::where('candidat_id', $id)
+                ->whereNotNull('programe_id')
+                ->first();
+            $this->projectId = $firstSubmission->programe_id ?? $firstProjectSubmission->programe_id ?? null;
         }
 
         $this->project = $this->projectId
             ? ProjectsList::with('formulaires')->findOrFail($this->projectId)
             : null;
 
-        $this->candidatSubmissions = ProjectsSubmission::firstOrCreate(
-            [
-                'candidat_id' => $this->candidatId,
-                'programe_id' => $this->projectId,
-            ],
-            [
-                'review_status' => 'in_review',
-            ]
-        );
-        
+        if ($this->projectId) {
+            $this->candidatSubmissions = ProjectsSubmission::firstOrCreate(
+                [
+                    'candidat_id' => $this->candidatId,
+                    'programe_id' => $this->projectId,
+                ],
+                [
+                    'review_status' => 'in_review',
+                ]
+            );
+        } else {
+            $this->candidatSubmissions = null;
+        }
+
         // Legacy form submissions
         $formService = app(FormSubmissionService::class);
         $this->submissions = $formService->getCandidatSubmissions($this->candidatId);
@@ -118,9 +151,9 @@ class CandidatSubmissions extends Component
 
     public function openReviewModal(): void
     {
-        $this->reviewerId      = $this->candidatSubmissions->reviewed_by ?: auth()->id();
-        $this->reviewStatus    = $this->candidatSubmissions->review_status ?? 'in_review';
-        $this->reviewNotes     = $this->candidatSubmissions->review_notes ?? '';
+        $this->reviewerId = $this->candidatSubmissions->reviewed_by ?: auth()->id();
+        $this->reviewStatus = $this->candidatSubmissions->review_status ?? 'in_review';
+        $this->reviewNotes = $this->candidatSubmissions->review_notes ?? '';
         $this->showReviewModal = true;
     }
 
@@ -128,8 +161,9 @@ class CandidatSubmissions extends Component
     {
         $allowedStatuses = ['in_review', 'approved', 'rejected'];
 
-        if (!in_array($status, $allowedStatuses, true)) {
+        if (! in_array($status, $allowedStatuses, true)) {
             session()->flash('error', 'Statut invalide.');
+
             return;
         }
 
@@ -152,7 +186,7 @@ class CandidatSubmissions extends Component
 
         $this->validate([
             'reviewStatus' => 'required|in:in_review,approved,rejected',
-            'reviewerId'   => 'nullable|integer|exists:users,id',
+            'reviewerId' => 'nullable|integer|exists:users,id',
         ]);
 
         $oldStatus = $this->candidatSubmissions->review_status;
@@ -160,9 +194,9 @@ class CandidatSubmissions extends Component
 
         try {
             $this->candidatSubmissions->update([
-                'reviewed_by'   => $this->reviewerId,
-                'reviewed_at'   => now(),
-                'review_notes'  => $this->reviewNotes ?: null,
+                'reviewed_by' => $this->reviewerId,
+                'reviewed_at' => now(),
+                'review_notes' => $this->reviewNotes ?: null,
                 'review_status' => $this->reviewStatus,
             ]);
 
@@ -172,7 +206,7 @@ class CandidatSubmissions extends Component
             }
             if ($oldReviewer != $this->reviewerId) {
                 $reviewer = User::find($this->reviewerId);
-                $reviewerName = $reviewer ? trim($reviewer->nom . ' ' . $reviewer->prenom) : 'N/A';
+                $reviewerName = $reviewer ? trim($reviewer->nom.' '.$reviewer->prenom) : 'N/A';
                 SubmissionHistory::log(Candidat::class, $this->candidat->id, 'reviewer_assigned', null, $reviewerName, null);
             }
 
@@ -230,7 +264,7 @@ class CandidatSubmissions extends Component
 
     public function loadFormData(): void
     {
-        if (!$this->project) {
+        if (! $this->project) {
             return;
         }
 
@@ -265,11 +299,11 @@ class CandidatSubmissions extends Component
             ->groupBy('formulaire_id');
 
         $statusLabels = [
-            'draft'     => 'Brouillon',
+            'draft' => 'Brouillon',
             'submitted' => 'Soumis',
             'in_review' => 'En révision',
-            'approved'  => 'Approuvé',
-            'rejected'  => 'Rejeté',
+            'approved' => 'Approuvé',
+            'rejected' => 'Rejeté',
         ];
 
         $attachedForm = [];
@@ -281,8 +315,8 @@ class CandidatSubmissions extends Component
             // Store the program formulaires specifically for this iteration
             $this->dynamicSubmissions[$formulaire->id] = $programeFormulaires->get($formulaire->id) ?? collect();
 
-            $count = $sub ? 1 : 0; 
-            $completed = $sub && in_array($sub->status, \App\Support\Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved'])) ? 1 : 0;
+            $count = $sub ? 1 : 0;
+            $completed = $sub && in_array($sub->status, Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved'])) ? 1 : 0;
 
             $submissionsByFormulaire[] = [
                 'id' => $formulaire->id,
@@ -302,32 +336,32 @@ class CandidatSubmissions extends Component
             $this->customOrders[$formulaire->id] = $effectiveOrder;
             $this->lockedOrders[$formulaire->id] = (bool) (
                 ($sub?->is_submitted ?? false)
-                || in_array($sub?->status, \App\Support\Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved']), true)
+                || in_array($sub?->status, Params::get('students.workflow.locked_statuses', ['submitted', 'in_review', 'approved']), true)
             );
 
             $attachedForm[] = [
-                'id'               => $formulaire->id,
-                'submission_id'    => $sub?->id,
-                'title'            => $formulaire->title,
-                'icon'             => $formulaire->icon,
-                'color'            => $formulaire->color,
-                'order'            => $effectiveOrder,
-                'global_order'     => (int) $formulaire->pivot->order,
+                'id' => $formulaire->id,
+                'submission_id' => $sub?->id,
+                'title' => $formulaire->title,
+                'icon' => $formulaire->icon,
+                'color' => $formulaire->color,
+                'order' => $effectiveOrder,
+                'global_order' => (int) $formulaire->pivot->order,
                 'has_custom_order' => $customOrdersMap->has($formulaire->id),
-                'completed'        => $completed,
-                'is_active'        => $formulaire->pivot->status,
-                'actual_status'    => $sub?->status,
-                'is_submitted'     => $sub?->is_submitted ?? 0,
-                'status_label'     => $sub?->status
+                'completed' => $completed,
+                'is_active' => $formulaire->pivot->status,
+                'actual_status' => $sub?->status,
+                'is_submitted' => $sub?->is_submitted ?? 0,
+                'status_label' => $sub?->status
                     ? ($statusLabels[$sub->status] ?? ucfirst($sub->status))
                     : 'Non soumis',
-                'programe'         => ['project_name' => $this->project->project_name ?? 'N/A'],
-                'created_at'       => $sub?->created_at?->format('d/m/Y H:i'),
-                'submitted_at'     => $sub?->submitted_at?->format('d/m/Y H:i'),
-                'review_notes'     => $sub?->review_notes,
+                'programe' => ['project_name' => $this->project->project_name ?? 'N/A'],
+                'created_at' => $sub?->created_at?->format('d/m/Y H:i'),
+                'submitted_at' => $sub?->submitted_at?->format('d/m/Y H:i'),
+                'review_notes' => $sub?->review_notes,
                 'history' => collect($submissionHistories->get($sub?->id ?? 0) ?? [])->map(function ($h) {
                     return [
-                        'by' => $h->changedByUser ? trim($h->changedByUser->nom . ' ' . $h->changedByUser->prenom) : 'Système',
+                        'by' => $h->changedByUser ? trim($h->changedByUser->nom.' '.$h->changedByUser->prenom) : 'Système',
                         'at' => $h->created_at?->format('d/m/Y H:i'),
                         'notes' => $h->notes,
                         'action' => $h->action,
@@ -367,7 +401,7 @@ class CandidatSubmissions extends Component
                 $nextAllowed = (bool) ($form['next_form_allowed'] ?? false);
 
                 $form['is_last_form'] = $isLastForm;
-                $form['can_authorize_next'] = !$isLastForm && !$nextAllowed;
+                $form['can_authorize_next'] = ! $isLastForm && ! $nextAllowed;
 
                 return $form;
             })
@@ -376,8 +410,9 @@ class CandidatSubmissions extends Component
 
     public function saveCustomOrders(): void
     {
-        if (!$this->projectId || !$this->project) {
+        if (! $this->projectId || ! $this->project) {
             session()->flash('success', 'Aucun projet disponible pour configurer l\'ordre.');
+
             return;
         }
 
@@ -398,6 +433,7 @@ class CandidatSubmissions extends Component
                         ->where('programe_id', $this->projectId)
                         ->where('formulaire_id', $formId)
                         ->delete();
+
                     continue;
                 }
 
@@ -418,6 +454,47 @@ class CandidatSubmissions extends Component
         session()->flash('success', 'Ordre personnalisé enregistré avec succès (hors formulaires déjà soumis).');
     }
 
+    public function validatePositioningInterview(): void
+    {
+        if (! $this->projectId || ! $this->candidatSubmissions) {
+            session()->flash('error', 'Aucun projet associé à ce candidat.');
+
+            return;
+        }
+
+        $this->validate([
+            'positioningInterviewNotes' => 'nullable|string|max:2000',
+        ]);
+
+        $notes = trim($this->positioningInterviewNotes) ?: null;
+
+        $this->candidatSubmissions->update([
+            'positioning_interview_validated_at' => now(),
+            'positioning_interview_validated_by' => auth()->id(),
+            'positioning_interview_notes' => $notes,
+        ]);
+
+        SubmissionHistory::log(
+            ProjectsSubmission::class,
+            $this->candidatSubmissions->id,
+            'positioning_interview_validated',
+            null,
+            now()->format('d/m/Y H:i'),
+            $notes ?: 'Entretien de positionnement validé.'
+        );
+
+        AdminActivityLog::log(
+            'positioning_interview_validated',
+            "Entretien de positionnement validé pour le candidat : {$this->candidat->nom} {$this->candidat->prenom}",
+            Candidat::class,
+            $this->candidat->id
+        );
+
+        $this->candidatSubmissions->refresh();
+        $this->positioningInterviewNotes = '';
+        session()->flash('success', 'Entretien de positionnement validé. Le candidat peut accéder au premier formulaire.');
+    }
+
     public function openFicheModal(): void
     {
         $this->showFicheModal = true;
@@ -427,10 +504,10 @@ class CandidatSubmissions extends Component
     {
         if ($this->candidatSubmissions) {
             $this->candidatSubmissions->update([
-                'require_formation_review' => !$this->candidatSubmissions->require_formation_review
+                'require_formation_review' => ! $this->candidatSubmissions->require_formation_review,
             ]);
             $this->candidatSubmissions->refresh();
-            
+
             $status = $this->candidatSubmissions->require_formation_review ? 'activée' : 'désactivée';
             session()->flash('message', "La demande d'avis de formation a été $status.");
             $this->dispatch('close-modal');
@@ -454,6 +531,7 @@ class CandidatSubmissions extends Component
     protected function allWorkflowStagesValidated($workflowStages): bool
     {
         $stages = is_array($workflowStages) ? $workflowStages : [];
+
         return (bool) (($stages['formation_validated'] ?? false)
             && ($stages['candidate_in_formation'] ?? false)
             && ($stages['administrative_validated'] ?? false));
@@ -462,6 +540,7 @@ class CandidatSubmissions extends Component
     protected function isNextFormAllowed($workflowStages): bool
     {
         $stages = is_array($workflowStages) ? $workflowStages : [];
+
         return (bool) ($stages['next_form_allowed'] ?? false);
     }
 
@@ -492,7 +571,7 @@ class CandidatSubmissions extends Component
                     'old' => $h->old_value,
                     'new' => $h->new_value,
                     'notes' => $h->notes,
-                    'by' => $h->changedByUser ? trim($h->changedByUser->nom . ' ' . $h->changedByUser->prenom) : 'Système',
+                    'by' => $h->changedByUser ? trim($h->changedByUser->nom.' '.$h->changedByUser->prenom) : 'Système',
                     'at' => $h->created_at?->format('d/m/Y H:i'),
                 ];
             })->toArray();
@@ -518,12 +597,12 @@ class CandidatSubmissions extends Component
                 ? (bool) ($existingStages['next_form_allowed'] ?? false)
                 : false;
 
-            $newWorkflowStages = [
+            $newWorkflowStages = array_merge($existingStages, [
                 'formation_validated' => $this->stageFormationValidated,
                 'candidate_in_formation' => $this->stageCandidateInFormation,
                 'administrative_validated' => $this->stageAdministrativeValidated,
                 'next_form_allowed' => $nextFormAllowed,
-            ];
+            ]);
 
             if ($this->workflowStatus === 'approved') {
                 $newWorkflowStages['next_form_allowed'] = true;
@@ -584,11 +663,13 @@ class CandidatSubmissions extends Component
 
         if ((bool) ($currentForm['is_last_form'] ?? false)) {
             session()->flash('error', 'Ce formulaire est le dernier. Aucun passage suivant à autoriser.');
+
             return;
         }
 
         if ((bool) ($currentForm['next_form_allowed'] ?? false)) {
             session()->flash('error', 'Le passage au formulaire suivant est déjà autorisé pour ce formulaire.');
+
             return;
         }
 
@@ -598,8 +679,9 @@ class CandidatSubmissions extends Component
             && ($stages['candidate_in_formation'] ?? false)
             && ($stages['administrative_validated'] ?? false));
 
-        if (!$allValidated) {
+        if (! $allValidated) {
             session()->flash('error', 'Toutes les étapes doivent être validées avant d\'autoriser le passage au formulaire suivant.');
+
             return;
         }
 
@@ -612,12 +694,12 @@ class CandidatSubmissions extends Component
             'reviewed_at' => now(),
             'reviewed_by' => auth()->id(),
             'review_notes' => $this->workflowComment ?: 'Validation finale: autorisation de passage au formulaire suivant.',
-            'workflow_stages' => [
+            'workflow_stages' => array_merge($workflowStages, [
                 'formation_validated' => (bool) ($workflowStages['formation_validated'] ?? false),
                 'candidate_in_formation' => (bool) ($workflowStages['candidate_in_formation'] ?? false),
                 'administrative_validated' => (bool) ($workflowStages['administrative_validated'] ?? false),
                 'next_form_allowed' => true,
-            ],
+            ]),
         ]);
 
         SubmissionHistory::log(
@@ -649,7 +731,7 @@ class CandidatSubmissions extends Component
 
         return view('livewire.admin.projects.candidat.candidat-submissions')
             ->layout('layouts.admin', [
-                'header' => 'Soumissions de ' . $this->candidat->nom . ' ' . $this->candidat->prenom . ($this->project ? " - {$this->project->project_name}" : ''),
+                'header' => 'Soumissions de '.$this->candidat->nom.' '.$this->candidat->prenom.($this->project ? " - {$this->project->project_name}" : ''),
                 'is_evaluated' => $is_evaluated,
             ]);
     }

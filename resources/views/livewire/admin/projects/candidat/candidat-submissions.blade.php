@@ -48,6 +48,9 @@
                             <a href="{{ route('admin.candidats.edit', $candidat->id) }}" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-700 bg-gray-50 border border-gray-200 rounded-full hover:bg-gray-100 transition-colors">
                                 <i class="ri-edit-2-line"></i> Edit info
                             </a>
+                            <a href="{{ route('admin.candidat.export-all', $candidat->id) }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-red-700 bg-red-50 border border-red-200 rounded-full hover:bg-red-100 transition-colors">
+                                <i class="ri-file-pdf-line"></i> Exporter en PDF
+                            </a>
                         </div>
                     </div>
 
@@ -80,9 +83,85 @@
                                 <p class="text-[#0a1128] font-semibold">{{ $candidat->created_at ? $candidat->created_at->format('d F Y') : 'Date inconnue' }}</p>
                             </div>
                         </div>
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center flex-shrink-0 text-gray-500"><i class="ri-file-text-line text-lg"></i></div>
+                            <div>
+                                <p class="text-[10px] text-gray-400 font-bold tracking-wider uppercase mb-1">CV</p>
+                                @if($candidat->cv_path)
+                                    @php $cvClean = ltrim(str_starts_with($candidat->cv_path, 'uploads/') ? substr($candidat->cv_path, 8) : $candidat->cv_path, '/'); @endphp
+                                    <a href="{{ route('uploads.show', ['path' => $cvClean]) }}" target="_blank" class="text-[#0a1128] font-semibold text-green-700 hover:underline">Voir le CV</a>
+                                @else
+                                    <p class="text-amber-600 font-semibold">Non fourni</p>
+                                @endif
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center flex-shrink-0 text-gray-500"><i class="ri-id-card-line text-lg"></i></div>
+                            <div>
+                                <p class="text-[10px] text-gray-400 font-bold tracking-wider uppercase mb-1">Copie CIN</p>
+                                @if($candidat->cin_document_path)
+                                    @php $cinClean = ltrim(str_starts_with($candidat->cin_document_path, 'uploads/') ? substr($candidat->cin_document_path, 8) : $candidat->cin_document_path, '/'); @endphp
+                                    <a href="{{ route('uploads.show', ['path' => $cinClean]) }}" target="_blank" class="text-[#0a1128] font-semibold text-green-700 hover:underline">Voir la CIN</a>
+                                @else
+                                    <p class="text-amber-600 font-semibold">Non fournie</p>
+                                @endif
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
+
+            {{-- Entretien de positionnement --}}
+            @if($project && $candidatSubmissions)
+            <div class="mt-8">
+                <div class="bg-white rounded-2xl shadow-sm border {{ $candidatSubmissions->positioning_interview_validated_at ? 'border-green-200' : 'border-amber-300' }} p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 {{ $candidatSubmissions->positioning_interview_validated_at ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700' }}">
+                                <i class="{{ $candidatSubmissions->positioning_interview_validated_at ? 'ri-checkbox-circle-line' : 'ri-user-follow-line' }} text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-base font-bold text-[#0a1128]">Entretien de positionnement en présentiel</h4>
+                                @if($candidatSubmissions->positioning_interview_validated_at)
+                                    <p class="text-sm text-green-700 mt-1">
+                                        Validé le {{ $candidatSubmissions->positioning_interview_validated_at->format('d/m/Y à H:i') }}
+                                        @if($candidatSubmissions->positioningInterviewValidator)
+                                            par {{ trim($candidatSubmissions->positioningInterviewValidator->nom . ' ' . $candidatSubmissions->positioningInterviewValidator->prenom) }}
+                                        @endif
+                                    </p>
+                                    @if($candidatSubmissions->positioning_interview_notes)
+                                        <p class="text-sm text-gray-600 mt-1">{{ $candidatSubmissions->positioning_interview_notes }}</p>
+                                    @endif
+                                    <p class="text-xs text-green-700 mt-2">Le premier formulaire est déverrouillé pour ce candidat.</p>
+                                @else
+                                    <p class="text-sm text-amber-800 mt-1">
+                                        Le candidat ne peut pas accéder au premier formulaire tant que l'entretien de positionnement en présentiel n'est pas validé par l'équipe.
+                                    </p>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    @unless($candidatSubmissions->positioning_interview_validated_at)
+                        <div class="mt-4 space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Notes de l'entretien (optionnel)</label>
+                                <textarea wire:model="positioningInterviewNotes" rows="2" maxlength="2000"
+                                    class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                    placeholder="Observations, date de l'entretien, points abordés..."></textarea>
+                                @error('positioningInterviewNotes')
+                                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <button type="button" wire:click="validatePositioningInterview" wire:loading.attr="disabled"
+                                class="inline-flex items-center gap-2 rounded-full bg-green-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-800 transition disabled:opacity-60">
+                                <i class="ri-check-line"></i> Valider l'entretien et déverrouiller le premier formulaire
+                            </button>
+                        </div>
+                    @endunless
+                </div>
+            </div>
+            @endif
 
             {{-- Liste des Formulaires du Projet --}}
             <div class="mt-8">

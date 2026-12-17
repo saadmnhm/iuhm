@@ -19,7 +19,7 @@ return [
     'press_kit' => 'ملف الصحافة',
     'volunteer' => 'التطوع',
     'join_us' => 'انضم الينا',
-    'zettat' => 'مساحة زطاط',
+    'zettat' => 'التسجيل',
     'nav_news' => 'الاخبار',
     'nav_services' => 'الخدمات',
     'nav_articles' => 'المقالات',

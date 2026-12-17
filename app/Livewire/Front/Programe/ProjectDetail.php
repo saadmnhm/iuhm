@@ -18,6 +18,8 @@ class ProjectDetail extends Component
     public $formulaires = [];
     public $currentFormulaireIndex = null;
     public $ProjectsSubmission;
+    public bool $interviewRequired = false;
+    public bool $interviewValidated = true;
 
     protected ProjectEligibilityService $eligibilityService;
 
@@ -69,6 +71,14 @@ class ProjectDetail extends Component
         if (!$hasAgreement) {
             return redirect()->route('user.project.conditions', $this->projectId);
         }
+
+        $hasAnyFormSubmission = DynamicFormSubmission::where('candidat_id', $candidatId)
+            ->where('programe_id', $this->projectId)
+            ->exists();
+        $interviewValidated = $hasAnyFormSubmission
+            || (bool) ($this->ProjectsSubmission?->isPositioningInterviewValidated());
+        $this->interviewRequired = !$interviewValidated;
+        $this->interviewValidated = $interviewValidated;
 
         $customOrders = collect();
         if ($candidatId) {
@@ -130,14 +140,18 @@ class ProjectDetail extends Component
         ->sortBy([['order', 'asc'], ['global_order', 'asc'], ['id', 'asc']])
         ->values();
 
-        $blockingTitle = null;
+        $blockingTitle = $this->interviewRequired
+            ? 'Entretien de positionnement en présentiel requis et validation du profil par l\'équipe.'
+            : null;
         $forms = $forms->values()->map(function ($form, $index) use (&$blockingTitle) {
             $canStart = $blockingTitle === null;
             $form['index'] = $index;
             $form['can_start'] = $canStart;
             $form['lock_reason'] = $canStart
                 ? null
-                : 'Vous devez attendre la validation du formulaire précédent: ' . $blockingTitle;
+                : ($this->interviewRequired
+                    ? 'Vous devez d\'abord passer votre entretien de positionnement en présentiel et faire valider votre profil par l\'équipe.'
+                    : 'Vous devez attendre la validation du formulaire précédent: ' . $blockingTitle);
 
             if ($form['is_required'] && !$form['is_unlocked_for_next'] && $blockingTitle === null) {
                 $blockingTitle = $form['title'];
@@ -176,6 +190,11 @@ class ProjectDetail extends Component
     
     public function startFormulaire($index)
     {
+        if ($this->interviewRequired) {
+            $this->dispatch('alert', type: 'error', title: 'Entretien de positionnement requis', message: 'Vous devez passer un entretien de positionnement en présentiel et faire valider votre profil par l\'équipe avant d\'accéder au premier formulaire.');
+            return;
+        }
+
         if ($this->ProjectsSubmission && $this->ProjectsSubmission->require_formation_review && !$this->ProjectsSubmission->formation_review_rating) {
             $this->dispatch('alert', type: 'error', title: 'Action requise', message: __('Veuillez remplir l\'avis de formation avant de continuer.'));
             return;

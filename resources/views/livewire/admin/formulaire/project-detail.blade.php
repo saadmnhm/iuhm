@@ -52,7 +52,7 @@
         </span>
         @endif
         
-        <a href="{{ route('admin.projects') }}" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition">
+        <a href="{{ route('admin.programe') }}" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition">
             Retour à la liste
         </a>
     </div>

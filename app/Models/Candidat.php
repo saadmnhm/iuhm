@@ -40,6 +40,7 @@ class Candidat extends Authenticatable implements MustVerifyEmail
         'niveau_etude',
         'specialite',
         'cv_path',
+        'cin_document_path',
         'is_active',
         'last_ip_address',
         'last_user_agent',
@@ -95,6 +96,8 @@ class Candidat extends Authenticatable implements MustVerifyEmail
         'selected_city',
         'selected_prefecture',
         'address_detail',
+        'cv_path',
+        'cin_document_path',
     ];
 
     /**

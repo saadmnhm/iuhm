@@ -21,6 +21,7 @@ class ProjectsSubmission extends Model
         'reviewed_at',
         'review_notes',
         'last_activity', 'require_formation_review', 'formation_review_rating', 'formation_review_feedback', 'formation_review_files', 'formation_review_answers',
+        'positioning_interview_validated_at', 'positioning_interview_validated_by', 'positioning_interview_notes',
     ];
 
     protected $casts = [
@@ -29,7 +30,13 @@ class ProjectsSubmission extends Model
         'formation_review_files' => 'array',
         'reviewed_at' => 'datetime',
         'last_activity' => 'datetime',
+        'positioning_interview_validated_at' => 'datetime',
     ];
+
+    public function isPositioningInterviewValidated(): bool
+    {
+        return $this->positioning_interview_validated_at !== null;
+    }
 
     public static function syncFinishedStatusFor(?int $candidatId, ?int $programeId): void
     {
@@ -93,6 +100,11 @@ class ProjectsSubmission extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function positioningInterviewValidator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'positioning_interview_validated_by');
     }
 
     public function formSubmissions(): HasMany

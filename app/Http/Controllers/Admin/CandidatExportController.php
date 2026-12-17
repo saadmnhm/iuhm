@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Candidat;
 use App\Models\DynamicFormSubmission;
+use App\Models\ProjectsList;
+use App\Models\ProjectsSubmission;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class CandidatExportController extends Controller
@@ -33,7 +35,7 @@ class CandidatExportController extends Controller
             ->setPaper('a4', 'portrait')
             ->setOption(['isHtml5ParserEnabled' => true, 'isRemoteEnabled' => false]);
 
-        $filename = 'formulaire_'.($submission->form->title ?? $id).'_'.$submission->candidat->nom.'.pdf';
+        $filename = 'formulaire_'.($submission->form->title ?? $id).'_'.($submission->candidat->nom ?? 'candidat').'.pdf';
         $filename = preg_replace('/[^A-Za-z0-9_\-.]/', '_', $filename);
 
         AuditLog::record('export', 'Export PDF de la soumission : '.($submission->form->title ?? "#{$id}"), [
@@ -63,8 +65,8 @@ class CandidatExportController extends Controller
             'programe',
         ])
             ->where('candidat_id', $id)
-            ->whereNotNull('programe_id')
             ->whereIn('status', ['submitted', 'in_review', 'approved', 'rejected'])
+            ->orderBy('programe_id')
             ->orderBy('dynamic_form_id')
             ->get();
 
@@ -87,6 +89,44 @@ class CandidatExportController extends Controller
             'category' => 'exports',
             'subject' => $candidat,
             'properties' => ['candidat_id' => $id, 'submissions' => $submissions->count(), 'file' => $filename, 'format' => 'pdf'],
+        ]);
+
+        return $pdf->stream($filename);
+    }
+
+    /**
+     * Export a programme/project summary with its forms and candidates as PDF.
+     */
+    public function exportProject(int $id)
+    {
+        $project = ProjectsList::with(['formulaires'])->findOrFail($id);
+
+        $projectSubmissions = ProjectsSubmission::with(['candidat', 'reviewer'])
+            ->where('programe_id', $id)
+            ->orderByDesc('updated_at')
+            ->get();
+
+        $formSubmissionsCount = DynamicFormSubmission::where('programe_id', $id)
+            ->whereIn('status', ['submitted', 'in_review', 'approved', 'rejected'])
+            ->count();
+
+        $pdf = Pdf::loadView('admin.exports.project-pdf', compact('project', 'projectSubmissions', 'formSubmissionsCount'))
+            ->setPaper('a4', 'portrait')
+            ->setOption(['isHtml5ParserEnabled' => true, 'isRemoteEnabled' => false]);
+
+        $filename = 'programme_'.($project->project_name ?? $id).'.pdf';
+        $filename = preg_replace('/[^A-Za-z0-9_\-.]/', '_', $filename);
+
+        AuditLog::record('export', 'Export PDF du programme : '.($project->project_name ?? "#{$id}"), [
+            'module' => 'programmes',
+            'category' => 'exports',
+            'subject' => $project,
+            'properties' => [
+                'programme_id' => $id,
+                'candidats' => $projectSubmissions->count(),
+                'file' => $filename,
+                'format' => 'pdf',
+            ],
         ]);
 
         return $pdf->stream($filename);

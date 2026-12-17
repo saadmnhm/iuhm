@@ -74,6 +74,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/address/create', [\App\Http\Controllers\Admin\DashboardController::class, 'createAddress'])->name('address.create');
         Route::post('/address/delete/{id}', [\App\Http\Controllers\Admin\DashboardController::class, 'DeleteAddess'])->name('address.delete');
         Route::get('/projects/{id}', \App\Livewire\Admin\Projects\ProjectsDetail::class)->name('projects.show')->where('id', '[0-9]+');
+        Route::get('/projects/{id}/export-pdf', [\App\Http\Controllers\Admin\CandidatExportController::class, 'exportProject'])->name('projects.export.pdf')->where('id', '[0-9]+')->middleware('module:programe');
         
 
 

@@ -4,6 +4,7 @@ namespace App\Livewire\Front\Programe;
 
 use App\Models\CandidatProjectAgreement;
 use App\Models\ProjectsList;
+use App\Models\ProjectsSubmission;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -50,8 +51,19 @@ class ProjectConditionAgreement extends Component
             ]
         );
 
+        ProjectsSubmission::firstOrCreate(
+            [
+                'candidat_id' => $candidatId,
+                'programe_id' => $this->projectId,
+            ],
+            [
+                'last_activity' => now(),
+            ]
+        );
+
         return redirect()->route('user.project.detail', $this->projectId)
-            ->with('success', 'Conditions acceptées. Vous pouvez maintenant commencer vos formulaires.');
+            ->with('interview_required', true)
+            ->with('success', 'Engagement accepté. Un entretien de positionnement en présentiel avec l\'équipe est obligatoire avant d\'accéder au premier formulaire.');
     }
 
     public function render()
