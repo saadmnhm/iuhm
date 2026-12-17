@@ -11,10 +11,10 @@
                 <i class="ri-home-line mr-1"></i>
                 <span>Dashboard</span>
             </a>
-            <a wire:navigate href="{{ route('admin.profile.show') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.profile.show') ? 'bg-[#DCFCE7] font-medium' : '' }}">
+            <!-- <a wire:navigate href="{{ route('admin.profile.show') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.profile.show') ? 'bg-[#DCFCE7] font-medium' : '' }}">
                 <i class="ri-user-line mr-1"></i>
                 <span>Mon Profil</span>
-            </a>
+            </a> -->
             @if(request()->is('admin/console/*'))
                     @canmodule('users')
                     <a wire:navigate href="{{ route('admin.users.index') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.users*') ? 'bg-[#DCFCE7] font-medium' : '' }}">
