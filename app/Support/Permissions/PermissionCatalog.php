@@ -37,7 +37,7 @@ class PermissionCatalog
 
     /** Module grouping shown in the role matrix. */
     public const GROUPS = [
-        'Administration' => ['users', 'gestion_roles', 'addresses', 'association_parameters', 'system_params'],
+        'Administration' => ['users', 'gestion_roles', 'addresses', 'association_parameters', 'system_params', 'notifications'],
         'Bénéficiaires & Programmes' => ['candidats', 'formulaires', 'programe', 'programmes', 'my_submissions', 'all_submissions'],
         'Organisation' => ['rh', 'finance', 'material'],
         'Site Web' => ['project', 'clc', 'zettat', 'media', 'article', 'actualite', 'publication', 'blog', 'contact', 'apropos', 'statistics'],
@@ -114,6 +114,12 @@ class PermissionCatalog
         ],
         'developer_notes' => [
             'notes' => ['label' => 'Notes développeur', 'actions' => ['view', 'add', 'edit', 'delete', 'publish']],
+        ],
+        'notifications' => [
+            'centre' => ['label' => 'Centre de notifications', 'actions' => ['view', 'edit']],
+            'parametres' => ['label' => 'Paramètres des notifications', 'actions' => ['view', 'edit']],
+            'emails' => ['label' => 'E-mails de notification', 'actions' => ['view', 'add', 'edit', 'delete']],
+            'historique' => ['label' => 'Historique des notifications', 'actions' => ['view', 'export']],
         ],
         'statistics' => [
             'statistiques' => ['label' => 'Statistiques du site', 'actions' => ['view', 'export']],

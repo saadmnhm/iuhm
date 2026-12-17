@@ -3,11 +3,13 @@
 namespace App\Livewire\Front;
 
 use App\Models\DynamicForm;
-use App\Models\DynamicFormSubmission;
 use App\Models\DynamicFormAnswer;
+use App\Models\DynamicFormSubmission;
 use App\Models\DynamicFormTableAnswer;
-use App\Models\ProjectsSubmission;
 use App\Models\ProjectsList;
+use App\Models\ProjectsSubmission;
+use App\Support\DynamicFormTableMath;
+use App\Support\Params;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -21,8 +23,11 @@ class DynamicFormWizard extends Component
     use WithFileUploads;
 
     public string $slug;
+
     public int $step = 1;
+
     public ?int $submissionId = null;
+
     public bool $isReadOnly = false;
 
     // All field answers stored as field_id => value
@@ -45,9 +50,15 @@ class DynamicFormWizard extends Component
             ->with(['steps.fields', 'steps.tables.columns', 'steps.tables.fixedRows'])
             ->firstOrFail();
 
-        // Check for existing submitted form
+        // Check for existing submission for this exact form/candidate/project
+        $programeId = request()->integer('project_id') ?: null;
         $existing = DynamicFormSubmission::where('dynamic_form_id', $form->id)
             ->where('candidat_id', $candidatId)
+            ->when(
+                $programeId === null,
+                fn ($query) => $query->whereNull('programe_id'),
+                fn ($query) => $query->where('programe_id', $programeId)
+            )
             ->first();
 
         if ($existing && $existing->isSubmitted()) {
@@ -66,14 +77,14 @@ class DynamicFormWizard extends Component
         // Initialize default table row counts for dynamic tables
         foreach ($form->steps as $formStep) {
             foreach ($formStep->tables as $table) {
-                if ($table->has_dynamic_rows && !isset($this->tableRowCounts[$table->table_key])) {
+                if ($table->has_dynamic_rows && ! isset($this->tableRowCounts[$table->table_key])) {
                     $this->tableRowCounts[$table->table_key] = $table->min_rows;
                 }
                 // Initialize fixed row table data
-                if (!$table->has_dynamic_rows && $table->fixedRows->isNotEmpty()) {
+                if (! $table->has_dynamic_rows && $table->fixedRows->isNotEmpty()) {
                     foreach ($table->fixedRows as $ri => $row) {
                         foreach ($table->columns as $col) {
-                            if (!isset($this->tableData[$table->table_key][$ri][$col->column_key])) {
+                            if (! isset($this->tableData[$table->table_key][$ri][$col->column_key])) {
                                 $this->tableData[$table->table_key][$ri][$col->column_key] = '';
                             }
                         }
@@ -82,7 +93,7 @@ class DynamicFormWizard extends Component
                     $count = $this->tableRowCounts[$table->table_key] ?? $table->min_rows;
                     for ($r = 0; $r < $count; $r++) {
                         foreach ($table->columns as $col) {
-                            if (!isset($this->tableData[$table->table_key][$r][$col->column_key])) {
+                            if (! isset($this->tableData[$table->table_key][$r][$col->column_key])) {
                                 $this->tableData[$table->table_key][$r][$col->column_key] = '';
                             }
                         }
@@ -95,7 +106,9 @@ class DynamicFormWizard extends Component
     protected function loadExistingData(DynamicForm $form)
     {
         $submission = DynamicFormSubmission::with(['answers', 'tableAnswers'])->find($this->submissionId);
-        if (!$submission) return;
+        if (! $submission) {
+            return;
+        }
 
         // Load field answers keyed by stable field id to avoid key collisions across steps.
         foreach ($submission->answers as $answer) {
@@ -125,7 +138,7 @@ class DynamicFormWizard extends Component
                 if ($radioColKeys->isNotEmpty() && isset($this->tableData[$table->table_key])) {
                     foreach ($this->tableData[$table->table_key] as $ri => &$rowData) {
                         foreach ($radioColKeys as $colKey) {
-                            if (!empty($rowData[$colKey])) {
+                            if (! empty($rowData[$colKey])) {
                                 $rowData['_radio'] = $colKey;
                                 break;
                             }
@@ -139,7 +152,9 @@ class DynamicFormWizard extends Component
 
     public function addTableRow(string $tableKey)
     {
-        if ($this->isReadOnly) return;
+        if ($this->isReadOnly) {
+            return;
+        }
 
         $form = $this->getForm();
         foreach ($form->steps as $formStep) {
@@ -153,6 +168,7 @@ class DynamicFormWizard extends Component
                         }
                         $this->tableRowCounts[$tableKey] = $count + 1;
                     }
+
                     return;
                 }
             }
@@ -161,7 +177,9 @@ class DynamicFormWizard extends Component
 
     public function removeTableRow(string $tableKey, int $rowIndex)
     {
-        if ($this->isReadOnly) return;
+        if ($this->isReadOnly) {
+            return;
+        }
 
         $form = $this->getForm();
         foreach ($form->steps as $formStep) {
@@ -174,6 +192,7 @@ class DynamicFormWizard extends Component
                         $this->tableData[$tableKey] = array_values($this->tableData[$tableKey]);
                         $this->tableRowCounts[$tableKey] = $count - 1;
                     }
+
                     return;
                 }
             }
@@ -182,14 +201,14 @@ class DynamicFormWizard extends Component
 
     public function getTableTotal(string $tableKey, string $columnKey): float
     {
-        $tables = \App\Support\DynamicFormTableMath::tablesFor($this->getForm());
+        $tables = DynamicFormTableMath::tablesFor($this->getForm());
         $table = $tables->get($tableKey);
 
         if (! $table) {
             return 0.0;
         }
 
-        return \App\Support\DynamicFormTableMath::total($table, $columnKey, $this->tableData, $tables);
+        return DynamicFormTableMath::total($table, $columnKey, $this->tableData, $tables);
     }
 
     public function next()
@@ -200,6 +219,7 @@ class DynamicFormWizard extends Component
                 $this->step++;
                 $this->dispatch('scroll-to-top');
             }
+
             return;
         }
 
@@ -225,16 +245,18 @@ class DynamicFormWizard extends Component
     {
         $form = $this->getForm();
         $currentStep = $form->steps->firstWhere('step_number', $this->step);
-        if (!$currentStep) return;
+        if (! $currentStep) {
+            return;
+        }
 
         $rules = [];
         foreach ($currentStep->fields as $field) {
-            if ($field->is_required && !in_array($field->type, ['heading', 'paragraph', 'file'])) {
-                $rules['answers.' . $field->id] = 'required';
+            if ($field->is_required && ! in_array($field->type, ['heading', 'paragraph', 'file'])) {
+                $rules['answers.'.$field->id] = 'required';
             }
         }
 
-        if (!empty($rules)) {
+        if (! empty($rules)) {
             $this->validate($rules, [
                 'required' => 'Ce champ est obligatoire.',
             ]);
@@ -246,7 +268,7 @@ class DynamicFormWizard extends Component
     protected function validateFileAnswersForFields($fields): void
     {
         $allowedExtensions = ['pdf', 'xls', 'xlsx', 'csv', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'gif', 'webp'];
-        $maxFileSizeBytes = \App\Support\Params::int('documents.upload.dynamic_form_max_bytes', 10485760); // 10 MB
+        $maxFileSizeBytes = Params::int('documents.upload.dynamic_form_max_bytes', 10485760); // 10 MB
         $errors = [];
 
         foreach ($fields as $field) {
@@ -268,7 +290,7 @@ class DynamicFormWizard extends Component
             }
 
             $hasExistingPath = is_string($value) && trim($value) !== '';
-            if (is_array($value) && !$hasExistingPath) {
+            if (is_array($value) && ! $hasExistingPath) {
                 foreach ($value as $item) {
                     if (is_string($item) && trim($item) !== '') {
                         $hasExistingPath = true;
@@ -277,11 +299,12 @@ class DynamicFormWizard extends Component
                 }
             }
 
-            $hasAnyValue = $hasExistingPath || !empty($uploaded);
-            $attribute = 'answers.' . $field->id;
+            $hasAnyValue = $hasExistingPath || ! empty($uploaded);
+            $attribute = 'answers.'.$field->id;
 
-            if ($field->is_required && !$hasAnyValue) {
+            if ($field->is_required && ! $hasAnyValue) {
                 $errors[$attribute] = 'Ce champ est obligatoire.';
+
                 continue;
             }
 
@@ -289,14 +312,15 @@ class DynamicFormWizard extends Component
                 continue;
             }
 
-            if (!$field->allow_multiple_files && count($uploaded) > 1) {
+            if (! $field->allow_multiple_files && count($uploaded) > 1) {
                 $errors[$attribute] = 'Un seul fichier est autorisé pour ce champ.';
+
                 continue;
             }
 
             foreach ($uploaded as $file) {
                 $ext = strtolower($file->getClientOriginalExtension() ?: '');
-                if (!in_array($ext, $allowedExtensions, true)) {
+                if (! in_array($ext, $allowedExtensions, true)) {
                     $errors[$attribute] = 'Formats autorisés: PDF, Excel, document et image uniquement.';
                     break;
                 }
@@ -308,14 +332,16 @@ class DynamicFormWizard extends Component
             }
         }
 
-        if (!empty($errors)) {
+        if (! empty($errors)) {
             throw ValidationException::withMessages($errors);
         }
     }
 
     public function saveAsDraft()
     {
-        if ($this->isReadOnly) return;
+        if ($this->isReadOnly) {
+            return;
+        }
 
         $form = $this->getForm();
         $candidatId = Auth::guard('candidat')->id();
@@ -339,14 +365,12 @@ class DynamicFormWizard extends Component
                 $ProjectSubmissionId = $ProjectsSubmission->id;
             }
 
-            // Create or update submission
-            $submission = DynamicFormSubmission::updateOrCreate(
+            // Create or update submission for this form/candidate/project
+            $submission = DynamicFormSubmission::findOrCreateForContext(
+                (int) $form->id,
+                (int) $candidatId,
+                $projectId > 0 ? $projectId : null,
                 [
-                    'dynamic_form_id' => $form->id,
-                    'candidat_id' => $candidatId,
-                ],
-                [
-                    'programe_id' => $projectId > 0 ? $projectId : null,
                     'project_submission_id' => $ProjectSubmissionId,
                     'current_step' => $this->step,
                     'is_submitted' => false,
@@ -357,14 +381,14 @@ class DynamicFormWizard extends Component
 
             // Build a fast lookup map for the current form fields.
             $fieldsById = $form->steps
-                ->flatMap(fn($s) => $s->fields)
+                ->flatMap(fn ($s) => $s->fields)
                 ->keyBy('id');
 
             // Save field answers keyed by dynamic_form_field_id.
             foreach ($this->answers as $fieldId => $value) {
                 $fieldId = (int) $fieldId;
                 $field = $fieldsById->get($fieldId);
-                if (!$field) {
+                if (! $field) {
                     continue;
                 }
 
@@ -449,7 +473,7 @@ class DynamicFormWizard extends Component
             $this->dispatch('alert', type: 'success', title: 'Brouillon enregistré', message: 'Votre progression a été sauvegardée avec succès.');
         } catch (\Exception $e) {
             DB::rollBack();
-            $this->dispatch('alert', type: 'error', title: 'Erreur', message: 'La sauvegarde a échoué : ' . $e->getMessage());
+            $this->dispatch('alert', type: 'error', title: 'Erreur', message: 'La sauvegarde a échoué : '.$e->getMessage());
         }
     }
 
@@ -474,20 +498,20 @@ class DynamicFormWizard extends Component
             }
         }
 
-        if (!empty($uploaded)) {
+        if (! empty($uploaded)) {
             $candidat = Auth::guard('candidat')->user();
-            $candidatSlug = Str::slug(trim(($candidat->nom ?? '') . ' ' . ($candidat->prenom ?? '')) ?: 'candidat-' . $candidatId);
-            $fieldSlug = Str::slug($fieldLabel ?: ('field-' . $fieldId));
-            $dir = 'dynamic-forms/' . $formId . '/candidat-' . $candidatId . '/submission-' . $submissionId;
+            $candidatSlug = Str::slug(trim(($candidat->nom ?? '').' '.($candidat->prenom ?? '')) ?: 'candidat-'.$candidatId);
+            $fieldSlug = Str::slug($fieldLabel ?: ('field-'.$fieldId));
+            $dir = 'dynamic-forms/'.$formId.'/candidat-'.$candidatId.'/submission-'.$submissionId;
             $paths = [];
 
             foreach ($uploaded as $index => $file) {
                 $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
-                $name = $candidatSlug . '_' . $fieldSlug . '_' . now()->format('Ymd_His_u') . '_' . ($index + 1) . '.' . $ext;
+                $name = $candidatSlug.'_'.$fieldSlug.'_'.now()->format('Ymd_His_u').'_'.($index + 1).'.'.$ext;
                 $paths[] = $file->storeAs($dir, $name, 'uploads');
             }
 
-            if (!$allowMultiple) {
+            if (! $allowMultiple) {
                 return $paths[0] ?? null;
             }
 
@@ -508,26 +532,28 @@ class DynamicFormWizard extends Component
 
     public function submit()
     {
-        if ($this->isReadOnly) return;
+        if ($this->isReadOnly) {
+            return;
+        }
 
         // Validate all steps
         $form = $this->getForm();
         $rules = [];
         foreach ($form->steps as $formStep) {
             foreach ($formStep->fields as $field) {
-                if ($field->is_required && !in_array($field->type, ['heading', 'paragraph', 'file'])) {
-                    $rules['answers.' . $field->id] = 'required';
+                if ($field->is_required && ! in_array($field->type, ['heading', 'paragraph', 'file'])) {
+                    $rules['answers.'.$field->id] = 'required';
                 }
             }
         }
 
-        if (!empty($rules)) {
+        if (! empty($rules)) {
             $this->validate($rules, [
                 'required' => 'Ce champ est obligatoire.',
             ]);
         }
 
-        $allFields = $form->steps->flatMap(fn($step) => $step->fields);
+        $allFields = $form->steps->flatMap(fn ($step) => $step->fields);
         $this->validateFileAnswersForFields($allFields);
 
         $this->saveAsDraft();

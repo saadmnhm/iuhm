@@ -12,6 +12,7 @@ use App\Models\ProjectsSubmission;
 use App\Models\SubmissionHistory;
 use App\Models\User;
 use App\Services\FormSubmissionService;
+use App\Services\NotificationService;
 use App\Support\Params;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -489,6 +490,25 @@ class CandidatSubmissions extends Component
             Candidat::class,
             $this->candidat->id
         );
+
+        try {
+            $candidat = $this->candidat;
+            $prenom = trim((string) ($candidat->prenom ?? '')) ?: 'cher(e) bénéficiaire';
+            $name = trim(($candidat->prenom ?? '').' '.($candidat->nom ?? '')) ?: 'Un candidat';
+
+            app(NotificationService::class)->notify('profile.validated', [
+                'title' => 'Profil validé : '.$name,
+                'message' => "Le profil de {$name} a été validé après l'entretien de positionnement. L'accès au bilan de compétences est débloqué.",
+                'url' => route('admin.candidats.show', $candidat->id),
+                'subject' => $this->candidatSubmissions,
+                'dedupe' => 'profile-validated-'.$this->candidatSubmissions->id.'-'.now()->format('YmdHis'),
+                'candidat' => $candidat,
+                'candidate_title' => 'Profil validé — accès au bilan de compétences',
+                'candidate_message' => "Bonjour {$prenom}, votre profil a été validé à l'issue de votre entretien de positionnement. Vous pouvez désormais accéder au premier formulaire : le bilan de compétences.",
+                'candidate_url' => route('user.project.detail', $this->projectId),
+            ]);
+        } catch (\Throwable) {
+        }
 
         $this->candidatSubmissions->refresh();
         $this->positioningInterviewNotes = '';

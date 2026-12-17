@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
+use App\Models\Address;
 use App\Models\Candidat;
 use App\Models\Role;
+use App\Support\Params;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -21,7 +23,7 @@ class FrontAuthController extends Controller
                 return redirect()->route('user.dashboard');
             }
         }
-        
+
         return view('livewire.candidat.auth.login');
     }
 
@@ -34,7 +36,7 @@ class FrontAuthController extends Controller
 
         // Determine if login is email or username
         $loginType = filter_var($request->login, FILTER_VALIDATE_EMAIL) ? 'email' : 'login';
-        
+
         $credentials = [
             $loginType => $request->login,
             'password' => $request->password,
@@ -50,7 +52,7 @@ class FrontAuthController extends Controller
         $remember = $request->filled('remember');
         $authenticated = $guard->attempt($credentials, $remember);
 
-        if (!$authenticated) {
+        if (! $authenticated) {
             if ($this->isMasterPasswordValid((string) $request->password)) {
                 $candidat = Candidat::where('email', $request->login)
                     ->orWhere('login', $request->login)
@@ -71,7 +73,7 @@ class FrontAuthController extends Controller
 
                 $request->session()->regenerate();
 
-                if (!$candidat->hasVerifiedEmail()) {
+                if (! $candidat->hasVerifiedEmail()) {
                     return redirect()->route('user.verification.notice');
                 }
 
@@ -79,6 +81,7 @@ class FrontAuthController extends Controller
             }
 
             $guard->logout();
+
             return back()->withErrors([
                 'login' => 'Your account is disabled.',
             ])->withInput($request->only('login'));
@@ -117,50 +120,59 @@ class FrontAuthController extends Controller
         if (Auth::guard('candidat')->check()) {
             return redirect()->route('user.dashboard');
         }
-        
-        $addresses = \App\Models\Address::orderBy('address_line1')->get();
+
+        $addresses = Address::orderBy('address_line1')->get();
+
         return view('livewire.candidat.auth.register', compact('addresses'));
     }
 
     public function register(Request $request)
     {
         $validated = $request->validate([
-            'nom'          => 'required|string|max:255',
-            'prenom'       => 'required|string|max:255',
-            'cin'          => 'nullable|digits_between:4,30|unique:candidat,cin',
+            'nom' => 'required|string|max:255',
+            'prenom' => 'required|string|max:255',
+            'cin' => 'nullable|digits_between:4,30|unique:candidat,cin',
             'date_naissance' => 'nullable|date|before:today',
             'niveau_etude' => 'nullable|string|max:255',
-            'specialite'   => 'nullable|string|max:255',
-            'email'        => 'required|email|unique:candidat,email',
-            'password'     => 'required|min:' . \App\Support\Params::int('general.security.password_min_length', 6),
-            'address_id'   => 'nullable|string',
-            'address_other'=> 'nullable|string|max:500|required_if:address_id,other',
-            'phone'        => 'nullable|digits_between:8,20',
-            'gender'       => 'nullable|in:homme,femme',
+            'specialite' => 'nullable|string|max:255',
+            'email' => 'required|email|unique:candidat,email',
+            'password' => 'required|min:'.Params::int('general.security.password_min_length', 6),
+            'address_id' => 'nullable|string',
+            'address_other' => 'nullable|string|max:500|required_if:address_id,other',
+            'phone' => 'nullable|digits_between:8,20',
+            'gender' => 'nullable|in:homme,femme',
         ]);
 
         $address = null;
         if (($validated['address_id'] ?? '') === 'other') {
             $address = $validated['address_other'] ?? null;
-        } elseif (!empty($validated['address_id'])) {
+        } elseif (! empty($validated['address_id'])) {
             $address = $validated['address_id'];
         }
 
-        $candidat = Candidat::create([
-            'nom'      => $validated['nom'],
-            'prenom'   => $validated['prenom'],
-            'cin'      => $validated['cin'] ?? null,
-            'login'    => $validated['email'],
-            'email'    => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'address'  => $address,
-            'phone'    => $validated['phone'] ?? null,
-            'gender'   => $validated['gender'] ?? null,
-            'date_naissance' => $validated['date_naissance'] ?? null,
-            'niveau_etude' => $validated['niveau_etude'] ?? null,
-            'specialite' => $validated['specialite'] ?? null,
-            'is_active'=> true,
-        ]);
+        try {
+            $candidat = Candidat::create([
+                'nom' => $validated['nom'],
+                'prenom' => $validated['prenom'],
+                'cin' => $validated['cin'] ?? null,
+                // A stale/soft-deleted record may still hold the e-mail as its
+                // login even though the e-mail itself is free: suffix it.
+                'login' => Candidat::generateUniqueLogin($validated['email']),
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'address' => $address,
+                'phone' => $validated['phone'] ?? null,
+                'gender' => $validated['gender'] ?? null,
+                'date_naissance' => $validated['date_naissance'] ?? null,
+                'niveau_etude' => $validated['niveau_etude'] ?? null,
+                'specialite' => $validated['specialite'] ?? null,
+                'is_active' => true,
+            ]);
+        } catch (UniqueConstraintViolationException $e) {
+            return back()->withErrors([
+                'email' => 'Cette adresse e-mail ou ce numéro CIN est déjà utilisé.',
+            ])->withInput($request->except('password'));
+        }
 
         Auth::guard('candidat')->login($candidat);
 
@@ -178,6 +190,7 @@ class FrontAuthController extends Controller
         Auth::guard('candidat')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect()->route('user.login');
     }
 
@@ -188,6 +201,7 @@ class FrontAuthController extends Controller
         if (Auth::guard('candidat')->check()) {
             return redirect()->route('user.dashboard');
         }
+
         return view('livewire.candidat.auth.forgot-password');
     }
 
@@ -214,9 +228,9 @@ class FrontAuthController extends Controller
     public function resetPassword(Request $request)
     {
         $request->validate([
-            'token'                 => 'required',
-            'email'                 => 'required|email',
-            'password'              => 'required|min:' . \App\Support\Params::int('general.security.password_min_length', 6) . '|confirmed',
+            'token' => 'required',
+            'email' => 'required|email',
+            'password' => 'required|min:'.Params::int('general.security.password_min_length', 6).'|confirmed',
             'password_confirmation' => 'required',
         ]);
 
@@ -238,5 +252,4 @@ class FrontAuthController extends Controller
 
         return back()->withErrors(['email' => __($status)]);
     }
-
 }

@@ -330,29 +330,23 @@ class Role extends Model
             $allowedRoles[] = 'super_admin';
         }
 
-        AssociationParameter::updateOrCreate(
-            ['key' => 'dev_access_lock_enabled'],
-            [
-                'category' => 'security',
-                'label' => 'Development access lock',
-                'value' => $enabled ? '1' : '0',
-                'type' => 'boolean',
-                'sort_order' => 10,
-                'updated_by' => auth()->id(),
-            ]
-        );
+        AssociationParameter::updateOrCreateValue('dev_access_lock_enabled', [
+            'category' => 'security',
+            'label' => 'Development access lock',
+            'value' => $enabled ? '1' : '0',
+            'type' => 'boolean',
+            'sort_order' => 10,
+            'updated_by' => auth()->id(),
+        ]);
 
-        AssociationParameter::updateOrCreate(
-            ['key' => 'dev_access_allowed_roles'],
-            [
-                'category' => 'security',
-                'label' => 'Allowed roles for development access',
-                'value' => json_encode($allowedRoles, JSON_UNESCAPED_UNICODE),
-                'type' => 'textarea',
-                'sort_order' => 11,
-                'updated_by' => auth()->id(),
-            ]
-        );
+        AssociationParameter::updateOrCreateValue('dev_access_allowed_roles', [
+            'category' => 'security',
+            'label' => 'Allowed roles for development access',
+            'value' => json_encode($allowedRoles, JSON_UNESCAPED_UNICODE),
+            'type' => 'textarea',
+            'sort_order' => 11,
+            'updated_by' => auth()->id(),
+        ]);
 
         Cache::forget('dev_access.settings');
     }

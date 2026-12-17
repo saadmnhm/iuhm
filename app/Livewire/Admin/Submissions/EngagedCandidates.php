@@ -11,6 +11,7 @@ use App\Models\ProjectsList;
 use App\Models\ProjectsSubmission;
 use App\Models\SubmissionHistory;
 use App\Models\User;
+use App\Services\NotificationService;
 use App\Support\Params;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -104,8 +105,107 @@ class EngagedCandidates extends Component
             );
         });
 
+        $this->notifyProfileValidated($agreement, $submission);
+
         $this->resetPage();
         session()->flash('success', 'Accès au premier formulaire autorisé pour '.$agreement->candidat->nom.' '.$agreement->candidat->prenom.'.');
+    }
+
+    public function rejectProfile(int $agreementId, ?string $reason = null): void
+    {
+        $this->ensureCan('all_submissions', 'edit');
+
+        $agreement = CandidatProjectAgreement::with(['candidat', 'project'])->find($agreementId);
+        if (! $agreement || ! $agreement->candidat || ! $agreement->project) {
+            session()->flash('error', 'Engagement introuvable ou candidat/projet supprimé.');
+
+            return;
+        }
+
+        $submission = ProjectsSubmission::firstOrCreate(
+            [
+                'candidat_id' => $agreement->candidat_id,
+                'programe_id' => $agreement->project_id,
+            ],
+            ['last_activity' => now()]
+        );
+
+        $reason = trim((string) $reason);
+        if ($reason === '') {
+            $reason = 'Profil non retenu à l\'issue de l\'entretien de positionnement.';
+        }
+
+        $submission->update([
+            'positioning_interview_validated_at' => null,
+            'positioning_interview_validated_by' => null,
+            'positioning_interview_notes' => $reason,
+            'review_status' => 'rejected',
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => now(),
+            'review_notes' => $reason,
+        ]);
+
+        SubmissionHistory::log(
+            ProjectsSubmission::class,
+            $submission->id,
+            'positioning_interview_rejected',
+            null,
+            now()->format('d/m/Y H:i'),
+            $reason
+        );
+
+        AuditLog::withoutRecording(function () use ($agreement, $reason) {
+            AdminActivityLog::log(
+                'positioning_interview_rejected',
+                "Profil refusé pour {$agreement->candidat->nom} {$agreement->candidat->prenom} ({$agreement->project->project_name}) : {$reason}",
+                Candidat::class,
+                $agreement->candidat_id
+            );
+        });
+
+        try {
+            $candidat = $agreement->candidat;
+            $prenom = trim((string) ($candidat->prenom ?? '')) ?: 'cher(e) bénéficiaire';
+            $name = trim(($candidat->prenom ?? '').' '.($candidat->nom ?? '')) ?: 'Un candidat';
+
+            app(NotificationService::class)->notify('profile.rejected', [
+                'title' => 'Profil refusé : '.$name,
+                'message' => "Le profil de {$name} n'a pas été retenu après l'entretien de positionnement. Motif : {$reason}",
+                'url' => route('admin.candidats.show', $candidat->id),
+                'subject' => $submission,
+                'dedupe' => 'profile-rejected-'.$submission->id.'-'.now()->format('YmdHis'),
+                'candidat' => $candidat,
+                'candidate_title' => 'Candidature non retenue',
+                'candidate_message' => "Bonjour {$prenom}, après l'étude de votre profil à l'issue de l'entretien de positionnement, votre candidature n'a pas été retenue. Motif : {$reason}",
+                'candidate_url' => route('user.project.detail', $agreement->project_id),
+            ]);
+        } catch (\Throwable) {
+        }
+
+        $this->resetPage();
+        session()->flash('success', 'Profil refusé pour '.$agreement->candidat->nom.' '.$agreement->candidat->prenom.'.');
+    }
+
+    protected function notifyProfileValidated(CandidatProjectAgreement $agreement, ProjectsSubmission $submission): void
+    {
+        try {
+            $candidat = $agreement->candidat;
+            $prenom = trim((string) ($candidat->prenom ?? '')) ?: 'cher(e) bénéficiaire';
+            $name = trim(($candidat->prenom ?? '').' '.($candidat->nom ?? '')) ?: 'Un candidat';
+
+            app(NotificationService::class)->notify('profile.validated', [
+                'title' => 'Profil validé : '.$name,
+                'message' => "Le profil de {$name} a été validé après l'entretien de positionnement ({$agreement->project->project_name}). L'accès au bilan de compétences est débloqué.",
+                'url' => route('admin.candidats.show', $candidat->id),
+                'subject' => $submission,
+                'dedupe' => 'profile-validated-'.$submission->id.'-'.now()->format('YmdHis'),
+                'candidat' => $candidat,
+                'candidate_title' => 'Profil validé — accès au bilan de compétences',
+                'candidate_message' => "Bonjour {$prenom}, votre profil a été validé à l'issue de votre entretien de positionnement. Vous pouvez désormais accéder au premier formulaire : le bilan de compétences.",
+                'candidate_url' => route('user.project.detail', $agreement->project_id),
+            ]);
+        } catch (\Throwable) {
+        }
     }
 
     public function disallowFirstForm(int $agreementId): void

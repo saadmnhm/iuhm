@@ -5,10 +5,12 @@ namespace App\Providers;
 use App\Listeners\AuditAuthEvents;
 use App\Models\Address;
 use App\Models\AuditLog;
+use App\Models\Candidat;
 use App\Models\DynamicFormSubmission;
 use App\Models\ProjectsList;
 use App\Models\Role;
 use App\Observers\AuditObserver;
+use App\Observers\CandidatObserver;
 use App\Observers\DynamicFormSubmissionObserver;
 use App\Services\ParameterService;
 use App\Support\Params;
@@ -81,6 +83,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Workflow notifications: admin e-mail on submission, WhatsApp on approval.
         DynamicFormSubmission::observe(DynamicFormSubmissionObserver::class);
+        Candidat::observe(CandidatObserver::class);
 
         // Authentication audit trail (staff + candidat guards).
         Event::listen(Login::class, [AuditAuthEvents::class, 'login']);

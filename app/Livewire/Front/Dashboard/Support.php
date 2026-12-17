@@ -3,10 +3,12 @@
 namespace App\Livewire\Front\Dashboard;
 
 use App\Models\SupportTicket;
-use Livewire\Component;
-use Livewire\Attributes\Layout;
-use Livewire\WithPagination;
+use App\Services\NotificationService;
+use App\Support\Params;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+use Livewire\WithPagination;
 
 #[Layout('layouts.app')]
 class Support extends Component
@@ -14,9 +16,13 @@ class Support extends Component
     use WithPagination;
 
     public $subject = '';
+
     public $message = '';
+
     public $category = 'general';
+
     public $priority = 'medium';
+
     public $showCreateModal = false;
 
     protected $rules = [
@@ -36,7 +42,7 @@ class Support extends Component
     {
         $this->validate();
 
-        SupportTicket::create([
+        $ticket = SupportTicket::create([
             'candidat_id' => Auth::guard('candidat')->id(),
             'subject' => $this->subject,
             'message' => $this->message,
@@ -44,6 +50,20 @@ class Support extends Component
             'priority' => $this->priority,
             'status' => 'open',
         ]);
+
+        try {
+            $candidat = Auth::guard('candidat')->user();
+            $name = trim(($candidat->prenom ?? '').' '.($candidat->nom ?? '')) ?: 'Un candidat';
+
+            app(NotificationService::class)->notify('request.new', [
+                'title' => 'Nouvelle demande support : '.$this->subject,
+                'message' => $name.' a créé une demande de support ('.$this->priority.').',
+                'url' => route('admin.support.tickets'),
+                'subject' => $ticket,
+                'dedupe' => 'support-ticket-'.$ticket->id,
+            ]);
+        } catch (\Throwable) {
+        }
 
         $this->showCreateModal = false;
         $this->reset(['subject', 'message', 'category', 'priority']);
@@ -54,7 +74,7 @@ class Support extends Component
     {
         $tickets = SupportTicket::where('candidat_id', Auth::guard('candidat')->id())
             ->latest()
-            ->paginate(\App\Support\Params::perPage('compact', 10));
+            ->paginate(Params::perPage('compact', 10));
 
         return view('livewire.candidat.dashboard.support', [
             'tickets' => $tickets,

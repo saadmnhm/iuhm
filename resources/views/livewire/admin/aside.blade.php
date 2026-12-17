@@ -54,6 +54,26 @@
                         <i class="ri-history-line mr-1"></i> Journal d'audit
                     </a>
                     @endcanmodule
+                    @canmodule('notifications')
+                    @php
+                        $adminNotificationsUnread = app(\App\Services\NotificationService::class)->unreadCountForUser(auth()->user());
+                    @endphp
+                    <a wire:navigate href="{{ route('admin.notifications.index') }}" class="flex items-center justify-between gap-2 px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.notifications.index') ? 'bg-[#DCFCE7] font-medium' : '' }}">
+                        <span><i class="ri-notification-3-line mr-1"></i> Centre de notifications</span>
+                        @if($adminNotificationsUnread > 0)
+                            <span class="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{{ $adminNotificationsUnread > 99 ? '99+' : $adminNotificationsUnread }}</span>
+                        @endif
+                    </a>
+                    <a wire:navigate href="{{ route('admin.notifications.settings') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.notifications.settings') ? 'bg-[#DCFCE7] font-medium' : '' }}">
+                        <i class="ri-notification-badge-line mr-1"></i> Paramètres des notifications
+                    </a>
+                    <a wire:navigate href="{{ route('admin.notifications.emails') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.notifications.emails') ? 'bg-[#DCFCE7] font-medium' : '' }}">
+                        <i class="ri-mail-settings-line mr-1"></i> E-mails de notification
+                    </a>
+                    <a wire:navigate href="{{ route('admin.notifications.history') }}" class="block px-4 py-2 rounded hover:bg-gray-100 {{ request()->routeIs('admin.notifications.history') ? 'bg-[#DCFCE7] font-medium' : '' }}">
+                        <i class="ri-file-list-3-line mr-1"></i> Historique des notifications
+                    </a>
+                    @endcanmodule
                     <!-- @canmodule('history_audit')
                     <a wire:navigate href="{{ route('admin.history.audit') }}" 
                         class="flex items-center gap-3 px-4 py-3 rounded-lg transition {{ request()->routeIs('admin.history.audit') ? 'bg-white/20' : 'hover:bg-white/10' }}">

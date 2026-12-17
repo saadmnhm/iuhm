@@ -3,6 +3,7 @@
 namespace App\Livewire\Front\Dashboard;
 
 use App\Models\MoroccoLocation;
+use App\Services\NotificationService;
 use App\Support\Params;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -197,16 +198,19 @@ class Settings extends Component
             $validated['profile_image'] = $relativePath;
         }
 
+        $uploadedDocuments = [];
         if ($this->new_cv) {
             $oldPath = $this->candidat->cv_path;
             $validated['cv_path'] = $this->storeCandidatDocument($this->new_cv, 'cv');
             $this->deleteOldDocument($oldPath);
+            $uploadedDocuments[] = 'CV';
         }
 
         if ($this->new_cin_document) {
             $oldPath = $this->candidat->cin_document_path;
             $validated['cin_document_path'] = $this->storeCandidatDocument($this->new_cin_document, 'cin');
             $this->deleteOldDocument($oldPath);
+            $uploadedDocuments[] = 'CIN';
         }
 
         unset($validated['new_profile_image'], $validated['new_cv'], $validated['new_cin_document']);
@@ -214,6 +218,13 @@ class Settings extends Component
         $validated['morocco_location_id'] = $locationId;
         $validated['address'] = $validated['selected_prefecture'];
         $validated['age'] = $age;
+
+        $newLogin = $this->candidat->loginForEmailChange((string) $validated['email']);
+        if ($newLogin !== null) {
+            $validated['login'] = $newLogin;
+        }
+
+        $wasProfileComplete = $this->candidat->isProfileComplete();
 
         $this->candidat->update($validated);
         $this->age = $age;
@@ -226,9 +237,47 @@ class Settings extends Component
         $this->new_cv = null;
         $this->new_cin_document = null;
 
+        $this->notifyProfileActivity($wasProfileComplete, $uploadedDocuments);
+
         $this->dispatch('alert', type: 'success', title: 'Mis à jour', message: 'Profil mis à jour avec succès.');
 
         $this->dispatch('profile-updated');
+    }
+
+    /**
+     * Dispatch platform notifications for uploaded documents / profile edits.
+     *
+     * @param  array<int, string>  $uploadedDocuments
+     */
+    protected function notifyProfileActivity(bool $wasProfileComplete, array $uploadedDocuments): void
+    {
+        try {
+            $notifications = app(NotificationService::class);
+            $candidat = $this->candidat->fresh();
+            $name = trim(($candidat->prenom ?? '').' '.($candidat->nom ?? '')) ?: 'Un candidat';
+            $url = route('admin.candidats.show', $candidat->id);
+
+            foreach ($uploadedDocuments as $label) {
+                $notifications->notify('document.uploaded', [
+                    'title' => 'Nouveau document déposé : '.$label,
+                    'message' => $name.' a déposé son document « '.$label.' ».',
+                    'url' => $url,
+                    'subject' => $candidat,
+                    'dedupe' => 'document-'.strtolower($label).'-'.now()->format('YmdHis').'-'.uniqid(),
+                ]);
+            }
+
+            if ($wasProfileComplete) {
+                $notifications->notify('request.new', [
+                    'title' => 'Profil modifié : '.$name,
+                    'message' => $name.' a mis à jour ses informations personnelles.',
+                    'url' => $url,
+                    'subject' => $candidat,
+                    'dedupe' => 'profile-update-'.now()->format('YmdHis').'-'.uniqid(),
+                ]);
+            }
+        } catch (\Throwable) {
+        }
     }
 
     protected function storeCandidatDocument($file, string $prefix): string

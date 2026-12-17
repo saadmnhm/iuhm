@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class DynamicForm extends Model
@@ -16,17 +16,17 @@ class DynamicForm extends Model
         'title_ar',
         'introduction',
         'introduction_ar',
-        'slug', 
-        'icon', 
-        'color', 
+        'slug',
+        'icon',
+        'color',
         'bg_color',
-        'is_active', 
-        'has_steps', 
+        'is_active',
+        'has_steps',
         'sort_order',
-        'has_introduction', 
-        'introduction_title', 
+        'has_introduction',
+        'introduction_title',
         'introduction_title_ar',
-        'introduction_content', 
+        'introduction_content',
         'introduction_content_ar',
     ];
 
@@ -40,9 +40,23 @@ class DynamicForm extends Model
     {
         static::creating(function ($form) {
             if (empty($form->slug)) {
-                $form->slug = Str::slug($form->title);
+                $form->slug = static::generateSlug((string) $form->title);
             }
         });
+    }
+
+    public static function generateSlug(string $title): string
+    {
+        $base = Str::slug($title) ?: 'formulaire';
+        $slug = $base;
+        $suffix = 2;
+
+        while (static::withTrashed()->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
     }
 
     public function steps(): HasMany

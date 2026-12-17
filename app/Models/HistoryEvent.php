@@ -72,9 +72,16 @@ class HistoryEvent extends Model
 
     public static function generateSlug(string $title): string
     {
-        $slug = Str::slug($title);
-        $count = static::where('slug', 'like', $slug . '%')->count();
-        return $count ? "{$slug}-{$count}" : $slug;
+        $base = Str::slug($title) ?: 'evenement';
+        $slug = $base;
+        $suffix = 2;
+
+        while (static::withTrashed()->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
     }
 
     public function getFormattedDate(): string
@@ -91,7 +98,7 @@ class HistoryEvent extends Model
     {
         static::creating(function ($event) {
             if (empty($event->slug)) {
-                $event->slug = self::generateUniqueSlug($event->title);
+                $event->slug = self::generateSlug($event->title);
             }
         });
     }

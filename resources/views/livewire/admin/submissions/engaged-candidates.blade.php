@@ -223,11 +223,19 @@
                                             @else
                                                 <button type="button"
                                                         wire:click="allowFirstForm({{ $agreement->id }})"
-                                                        wire:confirm="Autoriser l'accès au premier formulaire pour {{ $candidat->nom }} {{ $candidat->prenom }} ?"
+                                                        wire:confirm="Valider le profil et autoriser l'accès au premier formulaire pour {{ $candidat->nom }} {{ $candidat->prenom }} ?"
                                                         wire:loading.attr="disabled"
                                                         class="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-100 disabled:opacity-60">
                                                     <i class="ri-lock-unlock-line"></i>
                                                     Autoriser l'accès
+                                                </button>
+                                                <button type="button"
+                                                        wire:click="rejectProfile({{ $agreement->id }})"
+                                                        wire:confirm="Refuser le profil de {{ $candidat->nom }} {{ $candidat->prenom }} après l'entretien de positionnement ?"
+                                                        wire:loading.attr="disabled"
+                                                        class="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60">
+                                                    <i class="ri-user-unfollow-line"></i>
+                                                    Refuser le profil
                                                 </button>
                                             @endif
                                         @else

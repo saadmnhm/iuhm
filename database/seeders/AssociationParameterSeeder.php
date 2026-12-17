@@ -58,8 +58,8 @@ class AssociationParameterSeeder extends Seeder
         ];
 
         foreach ($params as $param) {
-            AssociationParameter::updateOrCreate(
-                ['key' => $param['key']],
+            AssociationParameter::updateOrCreateValue(
+                $param['key'],
                 $param
             );
         }

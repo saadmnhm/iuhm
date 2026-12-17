@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\DynamicFormSubmission;
+use App\Services\NotificationService;
 use App\Services\WorkflowNotificationService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -37,6 +38,12 @@ class DynamicFormSubmissionObserver
             if ($submission->status === 'approved' || $this->nextFormAllowed($submission)) {
                 $this->handleApproval($submission, true);
             }
+
+            if ($submission->status === 'approved') {
+                $this->notifyPlatformApproved($submission);
+            } elseif ($submission->status === 'rejected') {
+                $this->notifyPlatformRejected($submission);
+            }
         });
     }
 
@@ -62,10 +69,19 @@ class DynamicFormSubmissionObserver
             }
 
             $becameApproved = $submission->status === 'approved' && $originalStatus !== 'approved';
+            $becameRejected = $submission->status === 'rejected' && $originalStatus !== 'rejected';
             $unlocked = $this->nextFormAllowed($submission) && empty($originalStages['next_form_allowed']);
 
             if ($becameApproved || $unlocked) {
                 $this->handleApproval($submission, $becameApproved);
+            }
+
+            if ($becameApproved) {
+                $this->notifyPlatformApproved($submission);
+            }
+
+            if ($becameRejected) {
+                $this->notifyPlatformRejected($submission);
             }
         });
     }
@@ -80,6 +96,132 @@ class DynamicFormSubmissionObserver
         $handled = $this->notifications->notifyFormSubmitted($submission);
         if ($handled) {
             $this->persistStage($submission, 'submitted_email_sent_at', now()->toIso8601String());
+        }
+
+        $this->notifyPlatformSubmitted($submission);
+    }
+
+    protected function notifyPlatformSubmitted(DynamicFormSubmission $submission): void
+    {
+        $stages = $this->normalizeStages($submission->workflow_stages);
+        if (! empty($stages['platform_notified_at'])) {
+            return;
+        }
+
+        $service = app(NotificationService::class);
+        $formTitle = $this->formTitle($submission);
+        $candidateName = $this->candidateName($submission);
+        $url = $this->submissionUrl($submission);
+
+        $service->notify('form.submitted', [
+            'title' => 'Nouveau formulaire soumis : '.$formTitle,
+            'message' => $candidateName.' a soumis le formulaire « '.$formTitle.' ».',
+            'url' => $url,
+            'subject' => $submission,
+            'dedupe' => 'form.submitted',
+        ]);
+
+        $service->notify('form.pending', [
+            'title' => 'Formulaire en attente de validation : '.$formTitle,
+            'message' => 'Le formulaire « '.$formTitle.' » soumis par '.$candidateName.' attend une validation administrative.',
+            'url' => $url,
+            'subject' => $submission,
+            'dedupe' => 'form.pending',
+        ]);
+
+        $service->notify('step.completed', [
+            'title' => 'Étape terminée : '.$formTitle,
+            'message' => $candidateName.' a terminé l\'étape « '.$formTitle.' ».',
+            'url' => $url,
+            'subject' => $submission,
+            'dedupe' => 'step.completed',
+        ]);
+
+        if ($service->eventDefinition('form.submitted') !== null) {
+            $this->persistStage($submission, 'platform_notified_at', now()->toIso8601String());
+        }
+    }
+
+    protected function notifyPlatformApproved(DynamicFormSubmission $submission): void
+    {
+        $formTitle = $this->formTitle($submission);
+        $candidateName = $this->candidateName($submission);
+        $candidat = $submission->candidat;
+        $prenom = trim((string) ($candidat?->prenom ?? '')) ?: 'cher(e) bénéficiaire';
+
+        app(NotificationService::class)->notify('form.approved', [
+            'title' => 'Formulaire approuvé : '.$formTitle,
+            'message' => $candidateName.' — le formulaire « '.$formTitle.' » a été approuvé.',
+            'url' => $this->submissionUrl($submission),
+            'subject' => $submission,
+            'dedupe' => 'form.approved',
+            'candidat' => $candidat,
+            'candidate_title' => 'Formulaire approuvé : '.$formTitle,
+            'candidate_message' => "Bonjour {$prenom}, votre formulaire « {$formTitle} » a été validé. Vous pouvez poursuivre votre parcours.",
+            'candidate_url' => $this->candidateProjectUrl($submission),
+        ]);
+    }
+
+    protected function notifyPlatformRejected(DynamicFormSubmission $submission): void
+    {
+        $formTitle = $this->formTitle($submission);
+        $candidateName = $this->candidateName($submission);
+        $candidat = $submission->candidat;
+        $prenom = trim((string) ($candidat?->prenom ?? '')) ?: 'cher(e) bénéficiaire';
+        $notes = trim((string) ($submission->review_notes ?? ''));
+
+        $candidateMessage = "Bonjour {$prenom}, votre formulaire « {$formTitle} » a été refusé.";
+        if ($notes !== '') {
+            $candidateMessage .= " Corrections à apporter : {$notes}";
+        }
+
+        app(NotificationService::class)->notify('form.rejected', [
+            'title' => 'Formulaire refusé : '.$formTitle,
+            'message' => $candidateName.' — le formulaire « '.$formTitle.' » a été refusé.'.($notes !== '' ? ' Motif : '.$notes : ''),
+            'url' => $this->submissionUrl($submission),
+            'subject' => $submission,
+            'dedupe' => 'form.rejected',
+            'candidat' => $candidat,
+            'candidate_title' => 'Formulaire refusé : '.$formTitle,
+            'candidate_message' => $candidateMessage,
+            'candidate_url' => $this->candidateProjectUrl($submission),
+        ]);
+    }
+
+    protected function formTitle(DynamicFormSubmission $submission): string
+    {
+        $title = trim((string) ($submission->form?->title ?? ''));
+
+        return $title !== '' ? $title : 'Formulaire';
+    }
+
+    protected function candidateName(DynamicFormSubmission $submission): string
+    {
+        $candidat = $submission->candidat;
+        $name = trim(($candidat?->prenom ?? '').' '.($candidat?->nom ?? ''));
+
+        return $name !== '' ? $name : 'Un bénéficiaire';
+    }
+
+    protected function submissionUrl(DynamicFormSubmission $submission): ?string
+    {
+        try {
+            return route('admin.formulaires.submission.detail', $submission->id);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    protected function candidateProjectUrl(DynamicFormSubmission $submission): ?string
+    {
+        if (! $submission->programe_id) {
+            return null;
+        }
+
+        try {
+            return route('user.project.detail', $submission->programe_id);
+        } catch (\Throwable) {
+            return null;
         }
     }
 

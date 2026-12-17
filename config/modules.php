@@ -170,7 +170,10 @@ return [
             'label' => 'Notes développeur',
             'icon' => 'ri-sticky-note-line',
         ],
+        'notifications' => [
+            'label' => 'Notifications',
+            'icon' => 'ri-notification-3-line',
+        ],
 
     ],
 ];
-

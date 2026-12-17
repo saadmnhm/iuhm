@@ -2,20 +2,19 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Notifications\Notifiable;
-use App\Models\User;
-use App\Models\DynamicFormSubmission;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\Traits\TracksUserActivity;
+use App\Notifications\CandidatResetPassword;
 use App\Notifications\CandidatVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 class Candidat extends Authenticatable implements MustVerifyEmail
 {
     use Notifiable, SoftDeletes, TracksUserActivity;
-    
+
     protected $table = 'candidat';
 
     protected $fillable = [
@@ -71,9 +70,9 @@ class Candidat extends Authenticatable implements MustVerifyEmail
             'is_active' => 'boolean',
             'date_naissance' => 'date',
             'last_login_at' => 'datetime',
-            'login_count'  => 'integer',
-            'reviewed_at'        => 'datetime',
-            'email_verified_at'  => 'datetime',
+            'login_count' => 'integer',
+            'reviewed_at' => 'datetime',
+            'email_verified_at' => 'datetime',
         ];
     }
 
@@ -130,11 +129,55 @@ class Candidat extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Build a login that is unique among all candidat rows (including
+     * soft-deleted ones, since the database unique index still covers them).
+     */
+    public static function generateUniqueLogin(string $base, ?int $ignoreId = null): string
+    {
+        $base = Str::limit(trim($base), 200, '');
+        if ($base === '') {
+            $base = 'candidat';
+        }
+
+        $login = $base;
+        $suffix = 1;
+
+        while (static::withTrashed()
+            ->where('login', $login)
+            ->when($ignoreId, fn ($query) => $query->whereKeyNot($ignoreId))
+            ->exists()) {
+            $login = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $login;
+    }
+
+    /**
+     * Keep the legacy login column aligned with the e-mail address when it
+     * was previously using the old e-mail as login. Custom logins are kept.
+     */
+    public function loginForEmailChange(string $newEmail): ?string
+    {
+        $oldEmail = trim((string) ($this->email ?? ''));
+
+        if ($oldEmail === '' || strcasecmp((string) $this->login, $oldEmail) !== 0) {
+            return null;
+        }
+
+        if (strcasecmp((string) $this->login, trim($newEmail)) === 0) {
+            return null;
+        }
+
+        return static::generateUniqueLogin(trim($newEmail), (int) $this->getKey());
+    }
+
+    /**
      * Send the password reset notification using the custom branded notification.
      */
     public function sendPasswordResetNotification($token): void
     {
-        $this->notify(new \App\Notifications\CandidatResetPassword($token));
+        $this->notify(new CandidatResetPassword($token));
     }
 
     public function reviewer()
@@ -161,6 +204,7 @@ class Candidat extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(CandidatProjectAgreement::class);
     }
+
     /**
      * Get projects by form type
      */

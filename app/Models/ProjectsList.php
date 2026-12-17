@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class ProjectsList extends Model
@@ -13,7 +13,7 @@ class ProjectsList extends Model
     use SoftDeletes;
 
     protected $table = 'programe_list';
-    
+
     protected $fillable = [
         'project_name',
         'description',
@@ -47,20 +47,45 @@ class ProjectsList extends Model
     {
         static::creating(function ($projectList) {
             if (empty($projectList->slug)) {
-                $projectList->slug = Str::slug($projectList->project_name);
+                $projectList->slug = static::generateSlug((string) $projectList->project_name);
             }
         });
+    }
+
+    public static function generateSlug(string $title): string
+    {
+        return static::generateUniqueSlug($title);
+    }
+
+    public static function generateUniqueSlug(string $title, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($title) ?: 'projet';
+        $slug = $base;
+        $suffix = 2;
+
+        $query = static::withTrashed();
+        if ($ignoreId) {
+            $query->whereKeyNot($ignoreId);
+        }
+
+        while ((clone $query)->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
     }
 
     protected static function AdressList(): HasMany
     {
         return $this->hasMany(Address::class, 'id', 'allowed_address');
     }
+
     public function user()
     {
         return $this->belongsTo(User::class, 'created_by');
     }
-    
+
     public function candidat()
     {
         return $this->hasMany(Candidat::class);
@@ -69,9 +94,9 @@ class ProjectsList extends Model
     public function formulaires(): BelongsToMany
     {
         return $this->belongsToMany(DynamicForm::class, 'programe_formulaire', 'programe_id', 'formulaire_id')
-                    ->withPivot('order', 'status', 'is_required', 'unlock_on_status')
-                    ->withTimestamps()
-                    ->orderByPivot('order');
+            ->withPivot('order', 'status', 'is_required', 'unlock_on_status')
+            ->withTimestamps()
+            ->orderByPivot('order');
     }
 
     public function dynamicForm()
@@ -83,7 +108,4 @@ class ProjectsList extends Model
     {
         return $this->hasMany(ProjectsSubmission::class, 'programe_id');
     }
-    
-
-
 }

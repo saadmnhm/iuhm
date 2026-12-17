@@ -2,8 +2,9 @@
 
 namespace App\Livewire\Admin\Formulaire;
 
-use App\Models\DynamicForm;
 use App\Models\AdminActivityLog;
+use App\Models\DynamicForm;
+use App\Support\Params;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -12,7 +13,9 @@ class FormulaireList extends Component
     use WithPagination;
 
     public string $search = '';
+
     public string $filterStatus = '';
+
     public string $activeTab = 'list'; // list, audit-logs
 
     public function updatingSearch()
@@ -23,7 +26,7 @@ class FormulaireList extends Component
     public function toggleActive($formId)
     {
         $form = DynamicForm::findOrFail($formId);
-        $form->update(['is_active' => !$form->is_active]);
+        $form->update(['is_active' => ! $form->is_active]);
 
         $status = $form->is_active ? 'activated' : 'deactivated';
         AdminActivityLog::log(
@@ -56,8 +59,8 @@ class FormulaireList extends Component
         $original = DynamicForm::with(['steps.fields', 'steps.tables.columns', 'steps.tables.fixedRows'])->findOrFail($formId);
 
         $newForm = $original->replicate();
-        $newForm->title = $original->title . ' (Copie)';
-        $newForm->slug = $original->slug . '-copy-' . time();
+        $newForm->title = $original->title.' (Copie)';
+        $newForm->slug = DynamicForm::generateSlug($original->title.' copie');
         $newForm->is_active = false;
         $newForm->save();
 
@@ -110,15 +113,15 @@ class FormulaireList extends Component
     public function render()
     {
         $forms = DynamicForm::withCount(['steps', 'submissions'])
-            ->when($this->search, fn($q) => $q->where('title', 'like', "%{$this->search}%"))
-            ->when($this->filterStatus !== '', fn($q) => $q->where('is_active', $this->filterStatus === 'active'))
+            ->when($this->search, fn ($q) => $q->where('title', 'like', "%{$this->search}%"))
+            ->when($this->filterStatus !== '', fn ($q) => $q->where('is_active', $this->filterStatus === 'active'))
             ->orderBy('sort_order')
-            ->paginate(\App\Support\Params::perPage('compact', 10));
+            ->paginate(Params::perPage('compact', 10));
 
         $auditLogs = AdminActivityLog::where('subject_type', DynamicForm::class)
             ->with('user')
             ->latest()
-            ->paginate(\App\Support\Params::perPage('default', 15), ['*'], 'audit_page');
+            ->paginate(Params::perPage('default', 15), ['*'], 'audit_page');
 
         return view('livewire.admin.formulaire.formulaire-list', [
             'forms' => $forms,

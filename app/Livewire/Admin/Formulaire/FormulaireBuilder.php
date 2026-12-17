@@ -3,13 +3,15 @@
 namespace App\Livewire\Admin\Formulaire;
 
 use App\Models\DynamicForm;
-use App\Models\DynamicFormStep;
 use App\Models\DynamicFormField;
+use App\Models\DynamicFormStep;
 use App\Models\DynamicFormTable;
 use App\Models\DynamicFormTableColumn;
 use App\Models\DynamicFormTableRow;
 use App\Support\DynamicFormTableMath;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
@@ -17,35 +19,56 @@ class FormulaireBuilder extends Component
 {
     // Form properties
     public ?int $formId = null;
+
     public string $title = '';
+
     public string $title_ar = '';
+
     public string $introduction = '';
+
     public string $introduction_ar = '';
+
     public string $slug = '';
+
     public string $icon = 'ri-file-list-3-line';
+
     public string $color = '#2f5496';
+
     public string $bg_color = '#ffffff';
+
     public bool $is_active = true;
+
     public bool $has_steps = true;
+
     public string $versionTab = 'fr'; // fr, ar
-    
+
     // Introduction page
     public bool $has_introduction = false;
+
     public string $introduction_title = '';
+
     public string $introduction_title_ar = '';
+
     public string $introduction_content = '';
+
     public string $introduction_content_ar = '';
+
     public bool $showIntroductionModal = false;
 
     // Builder state
     public string $activeTab = 'settings'; // settings, steps, preview
+
     public ?int $activeStepId = null;
+
     public ?int $editingFieldId = null;
+
     public ?int $editingTableId = null;
 
     // Step editing
     public string $stepTitle = '';
+
     public string $stepTitleAr = '';
+
     public string $stepDescription = '';
 
     public function selectIcon($iconClass)
@@ -60,6 +83,7 @@ class FormulaireBuilder extends Component
 
     // Field editing modal
     public bool $showFieldModal = false;
+
     public array $fieldForm = [
         'id' => null,
         'label' => '',
@@ -74,10 +98,12 @@ class FormulaireBuilder extends Component
         'is_full_width' => true,
         'sort_order' => 0,
     ];
+
     public string $newOption = '';
 
     // Table editing modal
     public bool $showTableModal = false;
+
     public array $tableForm = [
         'id' => null,
         'title' => '',
@@ -96,6 +122,7 @@ class FormulaireBuilder extends Component
 
     // Column editing
     public bool $showColumnModal = false;
+
     public array $columnForm = [
         'id' => null,
         'header' => '',
@@ -107,11 +134,14 @@ class FormulaireBuilder extends Component
         'width' => '',
         'sort_order' => 0,
     ];
+
     public string $newColOption = '';
+
     public bool $tableRequiresRadioColumn = false;
 
     // Fixed row editing
     public bool $showRowModal = false;
+
     public array $rowForm = [
         'id' => null,
         'label' => '',
@@ -123,6 +153,7 @@ class FormulaireBuilder extends Component
         'total_sign' => 1,
         'sort_order' => 0,
     ];
+
     public string $bulkRows = '';
 
     // Icon list
@@ -164,7 +195,7 @@ class FormulaireBuilder extends Component
         $this->bg_color = $form->bg_color;
         $this->is_active = $form->is_active;
         $this->has_steps = $form->has_steps;
-        
+
         // Load introduction page data
         $this->has_introduction = $form->has_introduction ?? false;
         $this->introduction_title = $form->introduction_title ?? '';
@@ -172,7 +203,7 @@ class FormulaireBuilder extends Component
         $this->introduction_content = $form->introduction_content ?? '';
         $this->introduction_content_ar = $form->introduction_content_ar ?? '';
 
-        if ($form->steps->isNotEmpty() && !$this->activeStepId) {
+        if ($form->steps->isNotEmpty() && ! $this->activeStepId) {
             $this->activeStepId = $form->steps->first()->id;
         }
     }
@@ -183,13 +214,33 @@ class FormulaireBuilder extends Component
     {
         try {
             // Auto-generate slug from title if empty (safety net for debounce timing)
-            if (empty(trim($this->slug)) && !empty(trim($this->title))) {
+            if (empty(trim($this->slug)) && ! empty(trim($this->title))) {
                 $this->slug = Str::slug($this->title);
             }
 
+            // Keep the slug unique (including soft-deleted forms) so saves
+            // never hit the database unique index.
+            $base = Str::slug($this->slug) ?: (Str::slug($this->title) ?: 'formulaire');
+            $slug = $base;
+            $suffix = 2;
+            $query = DynamicForm::withTrashed();
+            if ($this->formId) {
+                $query->whereKeyNot($this->formId);
+            }
+            while ((clone $query)->where('slug', $slug)->exists()) {
+                $slug = $base.'-'.$suffix;
+                $suffix++;
+            }
+            $this->slug = $slug;
+
             $this->validate([
                 'title' => 'required|string|max:255',
-                'slug' => 'required|string|max:255|unique:dynamic_forms,slug,' . ($this->formId ?? 'NULL'),
+                'slug' => [
+                    'required',
+                    'string',
+                    'max:255',
+                    Rule::unique('dynamic_forms', 'slug')->ignore($this->formId),
+                ],
                 'icon' => 'required|string',
                 'color' => 'required|string',
                 'bg_color' => 'required|string',
@@ -228,9 +279,9 @@ class FormulaireBuilder extends Component
                     'sort_order' => 1,
                 ]);
                 $this->activeStepId = $step->id;
-                
+
                 $this->dispatch('alert', type: 'success', title: 'Créé', message: 'Formulaire créé avec succès!');
-                
+
                 // Redirect to edit page
                 return redirect()->route('admin.formulaires.edit', $this->formId);
             }
@@ -239,26 +290,26 @@ class FormulaireBuilder extends Component
             throw $e;
         }
     }
-    
+
     // ============ INTRODUCTION PAGE ============
-    
+
     public function openIntroductionModal()
     {
         $this->showIntroductionModal = true;
     }
-    
+
     public function closeIntroductionModal()
     {
         $this->showIntroductionModal = false;
     }
-    
+
     public function saveIntroductionPage()
     {
         $this->validate([
             'introduction_title' => 'required|string|max:500',
             'introduction_content' => 'required|string',
         ]);
-        
+
         if ($this->formId) {
             DynamicForm::findOrFail($this->formId)->update([
                 'has_introduction' => true,
@@ -267,7 +318,7 @@ class FormulaireBuilder extends Component
                 'introduction_content' => $this->introduction_content,
                 'introduction_content_ar' => $this->introduction_content_ar ?: null,
             ]);
-            
+
             $this->has_introduction = true;
             $this->closeIntroductionModal();
             $this->dispatch('alert', type: 'success', title: 'Sauvegardé', message: 'Page d\'introduction créée avec succès!');
@@ -275,7 +326,7 @@ class FormulaireBuilder extends Component
             $this->dispatch('alert', type: 'error', title: 'Erreur', message: 'Veuillez d\'abord sauvegarder le formulaire.');
         }
     }
-    
+
     public function deleteIntroductionPage()
     {
         if ($this->formId) {
@@ -286,13 +337,13 @@ class FormulaireBuilder extends Component
                 'introduction_content' => null,
                 'introduction_content_ar' => null,
             ]);
-            
+
             $this->has_introduction = false;
             $this->introduction_title = '';
             $this->introduction_title_ar = '';
             $this->introduction_content = '';
             $this->introduction_content_ar = '';
-            
+
             $this->dispatch('alert', type: 'success', title: 'Supprimé', message: 'Page d\'introduction supprimée.');
         }
     }
@@ -306,8 +357,9 @@ class FormulaireBuilder extends Component
 
     public function addStep()
     {
-        if (!$this->formId) {
+        if (! $this->formId) {
             $this->dispatch('alert', type: 'error', title: 'Erreur', message: 'Veuillez d\'abord sauvegarder les paramètres du formulaire.');
+
             return;
         }
 
@@ -315,7 +367,7 @@ class FormulaireBuilder extends Component
 
         $step = DynamicFormStep::create([
             'dynamic_form_id' => $this->formId,
-            'title' => 'Étape ' . ($maxStep + 1),
+            'title' => 'Étape '.($maxStep + 1),
             'step_number' => $maxStep + 1,
             'sort_order' => $maxStep + 1,
         ]);
@@ -362,16 +414,29 @@ class FormulaireBuilder extends Component
 
         if ($form->steps()->count() <= 1) {
             $this->dispatch('alert', type: 'error', title: 'Erreur', message: 'Le formulaire doit avoir au moins une étape.');
+
             return;
         }
 
-        $step->delete();
+        $remaining = DB::transaction(function () use ($step) {
+            $step->delete();
 
-        // Re-number remaining steps
-        $remaining = DynamicFormStep::where('dynamic_form_id', $this->formId)->orderBy('step_number')->get();
-        foreach ($remaining as $i => $s) {
-            $s->update(['step_number' => $i + 1, 'sort_order' => $i + 1]);
-        }
+            $remaining = DynamicFormStep::where('dynamic_form_id', $this->formId)
+                ->orderBy('step_number')
+                ->get();
+
+            // Two-pass renumbering: unique (dynamic_form_id, step_number)
+            // means sequential updates could collide on a stale value.
+            $offset = ((int) $remaining->max('step_number')) + 1000;
+            foreach ($remaining as $i => $s) {
+                $s->update(['step_number' => $offset + $i]);
+            }
+            foreach ($remaining as $i => $s) {
+                $s->update(['step_number' => $i + 1, 'sort_order' => $i + 1]);
+            }
+
+            return $remaining;
+        });
 
         $this->activeStepId = $remaining->first()?->id;
         $this->dispatch('alert', type: 'success', title: 'Supprimé', message: 'Étape supprimée.');
@@ -381,17 +446,39 @@ class FormulaireBuilder extends Component
     {
         $stepId = (int) $stepId;
         $steps = DynamicFormStep::where('dynamic_form_id', $this->formId)
-            ->orderBy('step_number')->get();
+            ->orderBy('step_number')
+            ->get()
+            ->values();
 
-        $index = $steps->search(fn($s) => $s->id === $stepId);
+        $index = $steps->search(fn ($s) => (int) $s->id === $stepId);
+
+        if ($index === false) {
+            return;
+        }
 
         if ($direction === 'up' && $index > 0) {
-            $steps[$index]->update(['step_number' => $steps[$index]->step_number - 1]);
-            $steps[$index - 1]->update(['step_number' => $steps[$index - 1]->step_number + 1]);
+            $targetIndex = $index - 1;
         } elseif ($direction === 'down' && $index < $steps->count() - 1) {
-            $steps[$index]->update(['step_number' => $steps[$index]->step_number + 1]);
-            $steps[$index + 1]->update(['step_number' => $steps[$index + 1]->step_number - 1]);
+            $targetIndex = $index + 1;
+        } else {
+            return;
         }
+
+        DB::transaction(function () use ($steps, $index, $targetIndex) {
+            // Move every step to temporary numbers first so the swap never
+            // violates the unique (dynamic_form_id, step_number) constraint.
+            $offset = ((int) $steps->max('step_number')) + 1000;
+            foreach ($steps as $i => $step) {
+                $step->update(['step_number' => $offset + $i]);
+            }
+
+            $ordered = $steps->all();
+            [$ordered[$index], $ordered[$targetIndex]] = [$ordered[$targetIndex], $ordered[$index]];
+
+            foreach ($ordered as $i => $step) {
+                $step->update(['step_number' => $i + 1, 'sort_order' => $i + 1]);
+            }
+        });
     }
 
     // ============ FIELD MANAGEMENT ============
@@ -444,14 +531,14 @@ class FormulaireBuilder extends Component
 
     public function updatedFieldFormLabel()
     {
-        if (!$this->fieldForm['id']) {
+        if (! $this->fieldForm['id']) {
             $slug = Str::slug($this->fieldForm['label'], '_');
 
             // Paragraphs can be long and Arabic labels may produce an empty
             // slug. Keep the generated key short and always non-empty.
             $this->fieldForm['field_key'] = $slug !== ''
                 ? substr($slug, 0, 80)
-                : 'field_' . Str::lower(Str::random(8));
+                : 'field_'.Str::lower(Str::random(8));
         }
     }
 
@@ -477,8 +564,8 @@ class FormulaireBuilder extends Component
             $labelMax = $this->fieldForm['type'] === 'paragraph' ? 5000 : 255;
 
             $this->validate([
-                'fieldForm.label' => 'required|string|max:' . $labelMax,
-                'fieldForm.label_ar' => 'nullable|string|max:' . $labelMax,
+                'fieldForm.label' => 'required|string|max:'.$labelMax,
+                'fieldForm.label_ar' => 'nullable|string|max:'.$labelMax,
                 'fieldForm.field_key' => 'required|string|max:255',
                 'fieldForm.type' => 'required|in:text,textarea,number,email,date,select,radio,checkbox,file,heading,paragraph',
             ]);
@@ -491,7 +578,7 @@ class FormulaireBuilder extends Component
                 'type' => $this->fieldForm['type'],
                 'placeholder' => $this->fieldForm['placeholder'] ?: null,
                 'help_text' => $this->fieldForm['help_text'] ?: null,
-                'options' => !empty($this->fieldForm['options']) ? $this->fieldForm['options'] : null,
+                'options' => ! empty($this->fieldForm['options']) ? $this->fieldForm['options'] : null,
                 'allow_multiple_files' => (bool) ($this->fieldForm['allow_multiple_files'] ?? false),
                 'is_required' => $this->fieldForm['is_required'],
                 'is_full_width' => $this->fieldForm['is_full_width'],
@@ -639,7 +726,7 @@ class FormulaireBuilder extends Component
 
     public function updatedTableFormTitle()
     {
-        if (!$this->tableForm['id']) {
+        if (! $this->tableForm['id']) {
             $this->tableForm['table_key'] = Str::slug($this->tableForm['title'], '_');
         }
     }
@@ -647,7 +734,7 @@ class FormulaireBuilder extends Component
     public function saveTable(?bool $hasDynamicRows = null)
     {
         try {
-            if (!is_null($hasDynamicRows)) {
+            if (! is_null($hasDynamicRows)) {
                 $this->tableForm['has_dynamic_rows'] = $hasDynamicRows;
             }
 
@@ -744,7 +831,7 @@ class FormulaireBuilder extends Component
 
     public function updatedColumnFormHeader()
     {
-        if (!$this->columnForm['id']) {
+        if (! $this->columnForm['id']) {
             $this->columnForm['column_key'] = Str::slug($this->columnForm['header'], '_');
         }
     }
@@ -772,19 +859,21 @@ class FormulaireBuilder extends Component
         ]);
 
         $existingTypes = DynamicFormTableColumn::where('dynamic_form_table_id', $this->editingTableId)
-            ->when($this->columnForm['id'], fn($q) => $q->where('id', '!=', $this->columnForm['id']))
+            ->when($this->columnForm['id'], fn ($q) => $q->where('id', '!=', $this->columnForm['id']))
             ->pluck('input_type');
 
         $hasRadio = $existingTypes->contains('radio');
-        $hasNonRadio = $existingTypes->contains(fn($type) => $type !== 'radio');
+        $hasNonRadio = $existingTypes->contains(fn ($type) => $type !== 'radio');
 
         if ($hasRadio && $this->columnForm['input_type'] !== 'radio') {
             $this->addError('columnForm.input_type', 'Ce tableau contient déjà une colonne radio. Toutes les colonnes doivent être de type radio.');
+
             return;
         }
 
         if ($this->columnForm['input_type'] === 'radio' && $hasNonRadio) {
             $this->addError('columnForm.input_type', 'Ce tableau contient déjà des colonnes non-radio. Supprimez-les ou utilisez uniquement des colonnes radio.');
+
             return;
         }
 
@@ -794,7 +883,7 @@ class FormulaireBuilder extends Component
             'header_ar' => $this->columnForm['header_ar'] ?: null,
             'column_key' => $this->columnForm['column_key'],
             'input_type' => $this->columnForm['input_type'],
-            'options' => !empty($this->columnForm['options']) ? $this->columnForm['options'] : null,
+            'options' => ! empty($this->columnForm['options']) ? $this->columnForm['options'] : null,
             'is_totaled' => $this->columnForm['is_totaled'],
             'width' => $this->columnForm['width'] ?: null,
             'sort_order' => $this->columnForm['sort_order'],
@@ -939,7 +1028,7 @@ class FormulaireBuilder extends Component
         $this->bulkRows = '';
 
         if ($created > 0) {
-            $this->dispatch('alert', type: 'success', title: 'Ajouté', message: $created . ' ligne(s) ajoutée(s).');
+            $this->dispatch('alert', type: 'success', title: 'Ajouté', message: $created.' ligne(s) ajoutée(s).');
         }
     }
 
@@ -958,7 +1047,7 @@ class FormulaireBuilder extends Component
         if ($this->formId) {
             $form = DynamicForm::with(['steps.fields', 'steps.tables.columns', 'steps.tables.fixedRows'])
                 ->find($this->formId);
-            
+
             if ($form) {
                 $steps = $form->steps;
 

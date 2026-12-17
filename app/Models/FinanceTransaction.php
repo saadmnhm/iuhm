@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use App\Support\Params;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FinanceTransaction extends Model
 {
-    
     use SoftDeletes;
 
     protected $table = 'finance_transactions';
@@ -66,10 +66,17 @@ class FinanceTransaction extends Model
     public static function generateReference(string $type): string
     {
         $prefix = $type === 'revenue'
-            ? \App\Support\Params::string('finance.references.revenue_prefix', 'REV')
-            : \App\Support\Params::string('finance.references.expense_prefix', 'DEP');
-        $count = static::where('type', $type)->count() + 1;
-        $padding = max(1, \App\Support\Params::int('finance.references.reference_padding', 5));
-        return $prefix . '-' . date('Y') . '-' . str_pad((string) $count, $padding, '0', STR_PAD_LEFT);
+            ? Params::string('finance.references.revenue_prefix', 'REV')
+            : Params::string('finance.references.expense_prefix', 'DEP');
+        $number = static::withTrashed()->where('type', $type)->count() + 1;
+        $padding = max(1, Params::int('finance.references.reference_padding', 5));
+        $year = date('Y');
+
+        do {
+            $reference = $prefix.'-'.$year.'-'.str_pad((string) $number, $padding, '0', STR_PAD_LEFT);
+            $number++;
+        } while (static::withTrashed()->where('reference', $reference)->exists());
+
+        return $reference;
     }
 }

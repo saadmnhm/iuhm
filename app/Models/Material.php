@@ -68,7 +68,13 @@ class Material extends Model
 
     public static function generateReference(): string
     {
-        $count = static::withTrashed()->count() + 1;
-        return 'MAT-' . str_pad($count, 5, '0', STR_PAD_LEFT);
+        $number = static::withTrashed()->count() + 1;
+
+        do {
+            $reference = 'MAT-'.str_pad($number, 5, '0', STR_PAD_LEFT);
+            $number++;
+        } while (static::withTrashed()->where('reference', $reference)->exists());
+
+        return $reference;
     }
 }

@@ -10,6 +10,7 @@ use App\Models\ProjectsList;
 use App\Support\Params;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -92,9 +93,20 @@ class EditCandidat extends Component
     protected function rules()
     {
         $rules = [
+            'matricule' => [
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('candidat', 'matricule')->ignore($this->candidatId),
+            ],
             'nom' => 'required|string|max:255',
             'prenom' => 'required|string|max:255',
-            'email' => 'required|email|unique:candidat,email,'.$this->candidatId,
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('candidat', 'email')->ignore($this->candidatId),
+            ],
             'phone' => 'nullable|string|max:255',
             'date_naissance' => 'nullable|date',
             'address' => 'nullable|string|max:255',
@@ -138,6 +150,11 @@ class EditCandidat extends Component
             'ranking_feedback_status' => $this->ranking_feedback_status,
             'ranking_feedback_note' => $this->ranking_feedback_note,
         ];
+
+        $newLogin = $candidat->loginForEmailChange((string) $this->email);
+        if ($newLogin !== null) {
+            $data['login'] = $newLogin;
+        }
 
         if ($this->password) {
             $data['password'] = Hash::make($this->password);

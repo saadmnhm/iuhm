@@ -3,6 +3,7 @@
 namespace App\Livewire\Newsletter;
 
 use App\Models\Newsletter;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class SubscribeForm extends Component
@@ -18,7 +19,7 @@ class SubscribeForm extends Component
     protected function rules(): array
     {
         return [
-            'email' => 'required|email|max:255|unique:newsletter_subscribers,email',
+            'email' => 'required|email|max:255',
         ];
     }
 
@@ -33,15 +34,30 @@ class SubscribeForm extends Component
 
     public function subscribe(): void
     {
-        $this->validate();
+        $validated = $this->validate();
+        $email = trim((string) $validated['email']);
 
-        Newsletter::updateOrCreate(
-            ['email' => $this->email],
-            [
-                'name' => $this->name ?: null,
+        $existing = Newsletter::withTrashed()->where('email', $email)->first();
+
+        if ($existing && ! $existing->trashed()) {
+            throw ValidationException::withMessages([
+                'email' => 'Cet email est déjà inscrit.',
+            ]);
+        }
+
+        if ($existing) {
+            $existing->restore();
+            $existing->update([
                 'is_active' => true,
-            ]
-        );
+                'subscribed_at' => now(),
+            ]);
+        } else {
+            Newsletter::create([
+                'email' => $email,
+                'is_active' => true,
+                'subscribed_at' => now(),
+            ]);
+        }
 
         $this->success = true;
         $this->email = '';

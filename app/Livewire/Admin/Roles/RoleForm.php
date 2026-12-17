@@ -237,6 +237,9 @@ class RoleForm extends Component
                         'parent_role_name' => $this->parentRoleName !== '' ? $this->parentRoleName : null,
                         'is_system' => false,
                     ]);
+
+                    // Clear any orphaned permission rows left over for this name.
+                    RolePermission::withTrashed()->where('role_name', $savedRole->name)->forceDelete();
                 }
 
                 foreach ($selectedPermissions as $permissionId) {
@@ -361,7 +364,8 @@ class RoleForm extends Component
         $base = Str::slug($this->roleLabel, '_') ?: 'role';
         $name = $base;
         $i = 1;
-        while (Role::where('name', $name)
+        while (Role::withTrashed()
+            ->where('name', $name)
             ->when($this->roleId, fn ($q) => $q->where('id', '!=', $this->roleId))
             ->exists()) {
             $name = $base.'_'.$i++;

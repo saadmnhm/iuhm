@@ -2,22 +2,23 @@
 
 namespace App\Livewire\Front\Programe;
 
-use Livewire\Component;
-use App\Models\ProjectsList;
-use App\Models\DynamicForm;
-use App\Models\DynamicFormSubmission;
-use App\Models\DynamicFormAnswer;
-use App\Models\DynamicFormTableAnswer;
 use App\Models\CandidatFormulaireOrder;
 use App\Models\CandidatProjectAgreement;
+use App\Models\DynamicForm;
+use App\Models\DynamicFormAnswer;
+use App\Models\DynamicFormSubmission;
+use App\Models\DynamicFormTableAnswer;
+use App\Models\ProjectsList;
 use App\Models\ProjectsSubmission;
+use App\Services\ProjectEligibilityService;
+use App\Support\DynamicFormTableMath;
+use App\Support\Params;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use App\Services\ProjectEligibilityService;
-use App\Support\DynamicFormTableMath;
 use Livewire\Attributes\On;
+use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
@@ -26,12 +27,19 @@ class ProjectFormulaireView extends Component
     use WithFileUploads;
 
     public $projectId;
+
     public $formulaireSlug;
+
     public $order;
+
     public $project;
+
     public $formulaire;
+
     public $currentStep = 1;
+
     public $showIntroduction = true;
+
     public $isReadOnly = false;
 
     // Answers stored by field id (matching DynamicFormWizard pattern)
@@ -44,7 +52,9 @@ class ProjectFormulaireView extends Component
     public array $tableRowCounts = [];
 
     public ?int $submissionId = null;
+
     public ?DynamicFormSubmission $existingSubmission = null;
+
     protected ProjectEligibilityService $eligibilityService;
 
     public function boot(ProjectEligibilityService $eligibilityService): void
@@ -71,12 +81,13 @@ class ProjectFormulaireView extends Component
         $candidat = Auth::guard('candidat')->user();
         if ($candidat) {
             $check = $this->eligibilityService->evaluate($candidat, $this->project);
-            if (!$check['eligible']) {
+            if (! $check['eligible']) {
                 session()->flash('alert', [
                     'type' => 'error',
                     'title' => 'Accès refusé',
-                    'message' => 'Vous ne pouvez pas remplir ce projet : ' . implode(' ', $check['reasons']),
+                    'message' => 'Vous ne pouvez pas remplir ce projet : '.implode(' ', $check['reasons']),
                 ]);
+
                 return redirect()->route('user.projects.list');
             }
         }
@@ -88,7 +99,7 @@ class ProjectFormulaireView extends Component
             ->where('project_id', $this->projectId)
             ->exists();
 
-        if (!$hasAgreement) {
+        if (! $hasAgreement) {
             return redirect()->route('user.project.conditions', $this->projectId);
         }
 
@@ -98,16 +109,17 @@ class ProjectFormulaireView extends Component
         $hasAnyFormSubmission = DynamicFormSubmission::where('candidat_id', $candidatId)
             ->where('programe_id', $this->projectId)
             ->exists();
-        $requireValidation = \App\Support\Params::bool('students.workflow.require_positioning_interview', true);
+        $requireValidation = Params::bool('students.workflow.require_positioning_interview', true);
         $interviewValidated = ! $requireValidation
             || $hasAnyFormSubmission
             || (bool) ($projectSubmission?->isPositioningInterviewValidated());
-        if (!$interviewValidated) {
+        if (! $interviewValidated) {
             session()->flash('alert', [
                 'type' => 'error',
                 'title' => 'Entretien de positionnement requis',
                 'message' => 'Vous devez passer un entretien de positionnement en présentiel et faire valider votre profil par l\'équipe avant d\'accéder au premier formulaire.',
             ]);
+
             return redirect()->route('user.project.detail', $this->projectId);
         }
 
@@ -131,7 +143,7 @@ class ProjectFormulaireView extends Component
                     'slug' => $form->slug,
                     'title' => $form->title,
                     'is_required' => (bool) $form->pivot->is_required,
-                    'unlock_on_status' => $form->pivot->unlock_on_status ?? \App\Support\Params::string('students.workflow.unlock_on_status', 'approved'),
+                    'unlock_on_status' => $form->pivot->unlock_on_status ?? Params::string('students.workflow.unlock_on_status', 'approved'),
                     'order' => $customOrders->has($form->id)
                         ? (int) $customOrders->get($form->id)->order
                         : (int) $form->pivot->order,
@@ -149,9 +161,9 @@ class ProjectFormulaireView extends Component
             $form['can_start'] = $blockingTitle === null;
             $form['lock_reason'] = $form['can_start']
                 ? null
-                : 'Vous devez attendre la validation du formulaire précédent: ' . $blockingTitle;
+                : 'Vous devez attendre la validation du formulaire précédent: '.$blockingTitle;
 
-            if ($form['is_required'] && !$this->meetsUnlockStatus($form['workflow_stages'] ?? []) && $blockingTitle === null) {
+            if ($form['is_required'] && ! $this->meetsUnlockStatus($form['workflow_stages'] ?? []) && $blockingTitle === null) {
                 $blockingTitle = $form['title'];
             }
 
@@ -159,17 +171,18 @@ class ProjectFormulaireView extends Component
         })->values();
 
         $target = $orderedForms->firstWhere('slug', $this->formulaireSlug);
-        if (!$target) {
+        if (! $target) {
             abort(404);
         }
 
         $targetSubmission = $submissionMap->get($target['id']);
-        if (!$target['can_start'] && !($targetSubmission && $targetSubmission->isSubmitted())) {
+        if (! $target['can_start'] && ! ($targetSubmission && $targetSubmission->isSubmitted())) {
             session()->flash('alert', [
                 'type' => 'error',
                 'title' => 'Formulaire verrouillé',
                 'message' => $target['lock_reason'] ?: 'Vous devez compléter le formulaire précédent.',
             ]);
+
             return redirect()->route('user.project.detail', $this->projectId);
         }
 
@@ -200,13 +213,13 @@ class ProjectFormulaireView extends Component
         // Initialize table row counts and data
         foreach ($this->formulaire->steps as $formStep) {
             foreach ($formStep->tables as $table) {
-                if ($table->has_dynamic_rows && !isset($this->tableRowCounts[$table->table_key])) {
+                if ($table->has_dynamic_rows && ! isset($this->tableRowCounts[$table->table_key])) {
                     $this->tableRowCounts[$table->table_key] = $table->min_rows;
                 }
-                if (!$table->has_dynamic_rows && $table->fixedRows->isNotEmpty()) {
+                if (! $table->has_dynamic_rows && $table->fixedRows->isNotEmpty()) {
                     foreach ($table->fixedRows as $ri => $row) {
                         foreach ($table->columns as $col) {
-                            if (!isset($this->tableData[$table->table_key][$ri][$col->column_key])) {
+                            if (! isset($this->tableData[$table->table_key][$ri][$col->column_key])) {
                                 $this->tableData[$table->table_key][$ri][$col->column_key] = '';
                             }
                         }
@@ -215,7 +228,7 @@ class ProjectFormulaireView extends Component
                     $count = $this->tableRowCounts[$table->table_key] ?? $table->min_rows;
                     for ($r = 0; $r < $count; $r++) {
                         foreach ($table->columns as $col) {
-                            if (!isset($this->tableData[$table->table_key][$r][$col->column_key])) {
+                            if (! isset($this->tableData[$table->table_key][$r][$col->column_key])) {
                                 $this->tableData[$table->table_key][$r][$col->column_key] = '';
                             }
                         }
@@ -233,7 +246,9 @@ class ProjectFormulaireView extends Component
     protected function loadExistingData()
     {
         $submission = DynamicFormSubmission::with(['answers', 'tableAnswers'])->find($this->submissionId);
-        if (!$submission) return;
+        if (! $submission) {
+            return;
+        }
 
         $fieldsById = $this->formulaire->steps
             ->flatMap(fn ($step) => $step->fields)
@@ -272,7 +287,7 @@ class ProjectFormulaireView extends Component
                 if ($radioColKeys->isNotEmpty() && isset($this->tableData[$table->table_key])) {
                     foreach ($this->tableData[$table->table_key] as $ri => &$rowData) {
                         foreach ($radioColKeys as $colKey) {
-                            if (!empty($rowData[$colKey])) {
+                            if (! empty($rowData[$colKey])) {
                                 $rowData['_radio'] = $colKey;
                                 break;
                             }
@@ -293,6 +308,7 @@ class ProjectFormulaireView extends Component
     {
         if ($this->showIntroduction) {
             $this->showIntroduction = false;
+
             return;
         }
 
@@ -301,6 +317,7 @@ class ProjectFormulaireView extends Component
                 $this->currentStep++;
                 $this->dispatch('scroll-to-top');
             }
+
             return;
         }
 
@@ -318,14 +335,16 @@ class ProjectFormulaireView extends Component
         if ($this->currentStep > 1) {
             $this->currentStep--;
             $this->dispatch('scroll-to-top');
-        } elseif ($this->formulaire->has_introduction && !$this->showIntroduction) {
+        } elseif ($this->formulaire->has_introduction && ! $this->showIntroduction) {
             $this->showIntroduction = true;
         }
     }
 
     public function addTableRow(string $tableKey)
     {
-        if ($this->isReadOnly) return;
+        if ($this->isReadOnly) {
+            return;
+        }
 
         foreach ($this->formulaire->steps as $formStep) {
             foreach ($formStep->tables as $table) {
@@ -338,6 +357,7 @@ class ProjectFormulaireView extends Component
                         }
                         $this->tableRowCounts[$tableKey] = $count + 1;
                     }
+
                     return;
                 }
             }
@@ -346,7 +366,9 @@ class ProjectFormulaireView extends Component
 
     public function removeTableRow(string $tableKey, int $rowIndex)
     {
-        if ($this->isReadOnly) return;
+        if ($this->isReadOnly) {
+            return;
+        }
 
         foreach ($this->formulaire->steps as $formStep) {
             foreach ($formStep->tables as $table) {
@@ -357,6 +379,7 @@ class ProjectFormulaireView extends Component
                         $this->tableData[$tableKey] = array_values($this->tableData[$tableKey]);
                         $this->tableRowCounts[$tableKey] = $count - 1;
                     }
+
                     return;
                 }
             }
@@ -378,16 +401,18 @@ class ProjectFormulaireView extends Component
     protected function validateCurrentStep()
     {
         $currentStepData = $this->formulaire->steps->firstWhere('step_number', $this->currentStep);
-        if (!$currentStepData) return;
+        if (! $currentStepData) {
+            return;
+        }
 
         $rules = [];
         foreach ($currentStepData->fields as $field) {
-            if ($field->is_required && !in_array($field->type, ['heading', 'paragraph', 'file'])) {
-                $rules['answers.' . $field->id] = 'required';
+            if ($field->is_required && ! in_array($field->type, ['heading', 'paragraph', 'file'])) {
+                $rules['answers.'.$field->id] = 'required';
             }
         }
 
-        if (!empty($rules)) {
+        if (! empty($rules)) {
             $this->validate($rules, [
                 'required' => 'This field is required.',
             ]);
@@ -399,7 +424,7 @@ class ProjectFormulaireView extends Component
     protected function validateFileAnswersForFields($fields): void
     {
         $allowedExtensions = ['pdf', 'xls', 'xlsx', 'csv', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'gif', 'webp'];
-        $maxFileSizeBytes = \App\Support\Params::int('documents.upload.dynamic_form_max_bytes', 10485760); // 10 MB
+        $maxFileSizeBytes = Params::int('documents.upload.dynamic_form_max_bytes', 10485760); // 10 MB
         $errors = [];
 
         foreach ($fields as $field) {
@@ -421,7 +446,7 @@ class ProjectFormulaireView extends Component
             }
 
             $hasExistingPath = is_string($value) && trim($value) !== '';
-            if (is_array($value) && !$hasExistingPath) {
+            if (is_array($value) && ! $hasExistingPath) {
                 foreach ($value as $item) {
                     if (is_string($item) && trim($item) !== '') {
                         $hasExistingPath = true;
@@ -430,11 +455,12 @@ class ProjectFormulaireView extends Component
                 }
             }
 
-            $hasAnyValue = $hasExistingPath || !empty($uploaded);
-            $attribute = 'answers.' . $field->id;
+            $hasAnyValue = $hasExistingPath || ! empty($uploaded);
+            $attribute = 'answers.'.$field->id;
 
-            if ($field->is_required && !$hasAnyValue) {
+            if ($field->is_required && ! $hasAnyValue) {
                 $errors[$attribute] = 'This field is required.';
+
                 continue;
             }
 
@@ -442,14 +468,15 @@ class ProjectFormulaireView extends Component
                 continue;
             }
 
-            if (!$field->allow_multiple_files && count($uploaded) > 1) {
+            if (! $field->allow_multiple_files && count($uploaded) > 1) {
                 $errors[$attribute] = 'Only one file is allowed for this field.';
+
                 continue;
             }
 
             foreach ($uploaded as $file) {
                 $ext = strtolower($file->getClientOriginalExtension() ?: '');
-                if (!in_array($ext, $allowedExtensions, true)) {
+                if (! in_array($ext, $allowedExtensions, true)) {
                     $errors[$attribute] = 'Allowed file types: pdf, excel, document, and image files only.';
                     break;
                 }
@@ -461,15 +488,19 @@ class ProjectFormulaireView extends Component
             }
         }
 
-        if (!empty($errors)) {
+        if (! empty($errors)) {
             throw ValidationException::withMessages($errors);
         }
     }
 
     public function saveAsDraft()
     {
-        if ($this->isReadOnly) return;
-        if (!Auth::guard('candidat')->check()) return;
+        if ($this->isReadOnly) {
+            return;
+        }
+        if (! Auth::guard('candidat')->check()) {
+            return;
+        }
 
         DB::beginTransaction();
         try {
@@ -485,12 +516,10 @@ class ProjectFormulaireView extends Component
                 ]
             );
 
-            $submission = DynamicFormSubmission::updateOrCreate(
-                [
-                    'dynamic_form_id' => $this->formulaire->id,
-                    'programe_id' => $this->projectId,
-                    'candidat_id' => $candidatId,
-                ],
+            $submission = DynamicFormSubmission::findOrCreateForContext(
+                (int) $this->formulaire->id,
+                (int) $candidatId,
+                (int) $this->projectId,
                 [
                     'project_submission_id' => $ProjectsSubmission->id,
                     'current_step' => $this->currentStep,
@@ -501,14 +530,14 @@ class ProjectFormulaireView extends Component
             $this->submissionId = $submission->id;
 
             $fieldsById = $this->formulaire->steps
-                ->flatMap(fn($s) => $s->fields)
+                ->flatMap(fn ($s) => $s->fields)
                 ->keyBy('id');
 
             // Save field answers by dynamic_form_field_id.
             foreach ($this->answers as $fieldId => $value) {
                 $fieldId = (int) $fieldId;
                 $field = $fieldsById->get($fieldId);
-                if (!$field) {
+                if (! $field) {
                     continue;
                 }
 
@@ -560,8 +589,12 @@ class ProjectFormulaireView extends Component
 
                     foreach ($rowData as $colKey => $val) {
                         // Skip the virtual _radio key and individual radio column entries
-                        if ($colKey === '_radio') continue;
-                        if ($radioColKeys->contains($colKey)) continue;
+                        if ($colKey === '_radio') {
+                            continue;
+                        }
+                        if ($radioColKeys->contains($colKey)) {
+                            continue;
+                        }
 
                         if ($val !== '' && $val !== null) {
                             DynamicFormTableAnswer::create([
@@ -592,7 +625,7 @@ class ProjectFormulaireView extends Component
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
-            $this->dispatch('alert', type: 'error', title: 'Erreur', message: 'L\'enregistrement a échoué : ' . $e->getMessage());
+            $this->dispatch('alert', type: 'error', title: 'Erreur', message: 'L\'enregistrement a échoué : '.$e->getMessage());
         }
     }
 
@@ -617,20 +650,20 @@ class ProjectFormulaireView extends Component
             }
         }
 
-        if (!empty($uploaded)) {
+        if (! empty($uploaded)) {
             $candidat = Auth::guard('candidat')->user();
-            $candidatSlug = Str::slug(trim(($candidat->nom ?? '') . ' ' . ($candidat->prenom ?? '')) ?: 'candidat-' . $candidatId);
-            $fieldSlug = Str::slug($fieldLabel ?: ('field-' . $fieldId));
-            $dir = 'dynamic-forms/' . $formId . '/candidat-' . $candidatId . '/submission-' . $submissionId;
+            $candidatSlug = Str::slug(trim(($candidat->nom ?? '').' '.($candidat->prenom ?? '')) ?: 'candidat-'.$candidatId);
+            $fieldSlug = Str::slug($fieldLabel ?: ('field-'.$fieldId));
+            $dir = 'dynamic-forms/'.$formId.'/candidat-'.$candidatId.'/submission-'.$submissionId;
             $paths = [];
 
             foreach ($uploaded as $index => $file) {
                 $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
-                $name = $candidatSlug . '_' . $fieldSlug . '_' . now()->format('Ymd_His_u') . '_' . ($index + 1) . '.' . $ext;
+                $name = $candidatSlug.'_'.$fieldSlug.'_'.now()->format('Ymd_His_u').'_'.($index + 1).'.'.$ext;
                 $paths[] = $file->storeAs($dir, $name, 'uploads');
             }
 
-            if (!$allowMultiple) {
+            if (! $allowMultiple) {
                 return $paths[0] ?? null;
             }
 
@@ -652,14 +685,17 @@ class ProjectFormulaireView extends Component
     #[On('submit-confirmed')]
     public function submit()
     {
-        if ($this->isReadOnly) return;
+        if ($this->isReadOnly) {
+            return;
+        }
 
-        if (!Auth::guard('candidat')->check()) {
+        if (! Auth::guard('candidat')->check()) {
             session()->flash('alert', [
                 'type' => 'error',
                 'title' => 'Session expirée',
                 'message' => 'Vous devez être connecté pour soumettre le formulaire.',
             ]);
+
             return redirect()->route('user.login');
         }
 
@@ -667,19 +703,19 @@ class ProjectFormulaireView extends Component
         $rules = [];
         foreach ($this->formulaire->steps as $formStep) {
             foreach ($formStep->fields as $field) {
-                if ($field->is_required && !in_array($field->type, ['heading', 'paragraph', 'file'])) {
-                    $rules['answers.' . $field->id] = 'required';
+                if ($field->is_required && ! in_array($field->type, ['heading', 'paragraph', 'file'])) {
+                    $rules['answers.'.$field->id] = 'required';
                 }
             }
         }
 
-        if (!empty($rules)) {
+        if (! empty($rules)) {
             $this->validate($rules, [
                 'required' => 'This field is required.',
             ]);
         }
 
-        $allFields = $this->formulaire->steps->flatMap(fn($step) => $step->fields);
+        $allFields = $this->formulaire->steps->flatMap(fn ($step) => $step->fields);
         $this->validateFileAnswersForFields($allFields);
 
         $this->saveAsDraft();
@@ -707,6 +743,7 @@ class ProjectFormulaireView extends Component
             'title' => 'Formulaire soumis',
             'message' => 'Votre formulaire a été soumis avec succès.',
         ]);
+
         return redirect()->route('user.project.detail', $this->projectId);
     }
 
@@ -724,7 +761,7 @@ class ProjectFormulaireView extends Component
             ? $this->formulaire->title_ar
             : $this->formulaire->title;
 
-        if (!$this->showIntroduction) {
+        if (! $this->showIntroduction) {
             $currentStepData = $this->formulaire->steps->firstWhere('step_number', $this->currentStep);
         }
 
@@ -736,6 +773,6 @@ class ProjectFormulaireView extends Component
             'project' => $project,
             'form' => $this->formulaire,
             'allTables' => DynamicFormTableMath::tablesFor($this->formulaire),
-        ])->layout('layouts.app', ['title' => $this->project->project_name . ' - ' . $formTitle]);
+        ])->layout('layouts.app', ['title' => $this->project->project_name.' - '.$formTitle]);
     }
 }

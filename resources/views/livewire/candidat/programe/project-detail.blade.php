@@ -42,7 +42,7 @@
         <div>
             <div class="font-semibold text-amber-900">{{ $tr('Entretien de positionnement obligatoire', 'مقابلة تحديد الموقف إلزامية') }}</div>
             <div class="text-sm mt-1 text-amber-800 leading-relaxed">
-                {{ $tr("Votre engagement a bien été enregistré. Vous devez passer un entretien de positionnement en présentiel avec l'équipe et faire valider votre profil avant de pouvoir accéder au premier formulaire.", 'تم تسجيل التزامك. يجب اجتياز مقابلة تحديد الموقف حضورياً مع الفريق والموافقة على ملفك قبل التمكن من الوصول إلى أول استمارة.') }}
+                {{ $tr("Votre inscription initiale a bien été enregistrée. Avant de poursuivre votre parcours, vous devez obligatoirement participer à un entretien de positionnement en présentiel avec notre équipe. À l'issue de cet entretien, votre profil sera étudié et validé par notre équipe. Vous serez ensuite informé(e) de l'ouverture de l'accès à la prochaine étape.", 'تم تسجيل تسجيلك الأولي بنجاح. قبل متابعة مسارك، يجب عليك إلزامياً حضور مقابلة تحديد الموقف شخصياً مع فريقنا. بعد هذه المقابلة، سيتم دراسة ملفك والموافقة عليه من قبل فريقنا، ثم سيتم إعلامك بفتح الوصول إلى المرحلة التالية.') }}
             </div>
         </div>
     </div>

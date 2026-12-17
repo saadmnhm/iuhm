@@ -79,10 +79,16 @@ class Page extends Model
 
     public static function generateSlug(string $title): string
     {
-        $slug = Str::slug($title);
-        $count = static::where('slug', 'like', $slug.'%')->count();
+        $base = Str::slug($title) ?: 'page';
+        $slug = $base;
+        $suffix = 2;
 
-        return $count ? "{$slug}-{$count}" : $slug;
+        while (static::withTrashed()->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
     }
 
     public function getRouteKeyName(): string

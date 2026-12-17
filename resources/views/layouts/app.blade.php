@@ -244,6 +244,10 @@
                 </div>
 
                 <div class="flex shrink-0 items-center gap-2 sm:gap-4">
+                    @if($candidat && $candidat->hasVerifiedEmail())
+                        <livewire:front.notifications.candidate-bell />
+                    @endif
+
                     {{-- Language Switcher --}}
                     <div class="flex items-center gap-2">
                         <a href="{{ route('lang.switch', ['locale' => 'fr']) }}"

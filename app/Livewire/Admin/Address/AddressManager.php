@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Admin\Address;
 
-use Livewire\Component;
-use App\Models\MoroccoLocation;
 use App\Models\AdminActivityLog;
+use App\Models\MoroccoLocation;
+use App\Support\Params;
+use Illuminate\Validation\Rule;
+use Livewire\Component;
 use Livewire\WithPagination;
 
 class AddressManager extends Component
@@ -12,31 +14,59 @@ class AddressManager extends Component
     use WithPagination;
 
     public $modalOpen = false;
+
     public $editMode = false;
+
     public $locationId;
-    
+
     // Form fields
     public $region;
+
     public $city;
+
     public $prefecture;
-    
+
     // Search
     public $search = '';
+
     // Filters
     public $regionFilter = 'all';
+
     public $cityFilter = 'all';
+
     public $prefectureFilter = 'all';
 
     // Options for selects
     public $regions = [];
+
     public $cities = [];
+
     public $prefectures = [];
-    
-    protected $rules = [
-        'region' => 'required|string|max:150',
-        'city' => 'required|string|max:100',
-        'prefecture' => 'required|string|max:150',
-    ];
+
+    protected function rules(): array
+    {
+        return [
+            'region' => 'required|string|max:150',
+            'city' => 'required|string|max:100',
+            'prefecture' => [
+                'required',
+                'string',
+                'max:150',
+                Rule::unique('morocco_locations', 'prefecture')
+                    ->where(fn ($query) => $query
+                        ->where('region', trim((string) $this->region))
+                        ->where('city', trim((string) $this->city)))
+                    ->ignore($this->locationId),
+            ],
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'prefecture.unique' => 'Cette localisation existe déjà.',
+        ];
+    }
 
     public function updatingSearch()
     {
@@ -80,7 +110,7 @@ class AddressManager extends Component
     public function edit($id)
     {
         $location = MoroccoLocation::findOrFail($id);
-        
+
         $this->locationId = $id;
         $this->region = $location->region;
         $this->city = $location->city;
@@ -91,6 +121,10 @@ class AddressManager extends Component
 
     public function save()
     {
+        $this->region = trim((string) $this->region);
+        $this->city = trim((string) $this->city);
+        $this->prefecture = trim((string) $this->prefecture);
+
         $this->validate();
 
         if ($this->editMode) {
@@ -107,11 +141,11 @@ class AddressManager extends Component
                 MoroccoLocation::class,
                 $location->id
             );
-            
+
             $this->dispatch('alert', [
                 'type' => 'success',
                 'title' => 'Success',
-                'message' => 'Location updated successfully!'
+                'message' => 'Location updated successfully!',
             ]);
         } else {
             $location = MoroccoLocation::create([
@@ -126,11 +160,11 @@ class AddressManager extends Component
                 MoroccoLocation::class,
                 $location->id
             );
-            
+
             $this->dispatch('alert', [
                 'type' => 'success',
                 'title' => 'Success',
-                'message' => 'Location created successfully!'
+                'message' => 'Location created successfully!',
             ]);
         }
 
@@ -150,41 +184,41 @@ class AddressManager extends Component
             MoroccoLocation::class,
             $location->id
         );
-        
+
         $this->dispatch('alert', [
             'type' => 'success',
             'title' => 'Deleted',
-            'message' => 'Location deleted successfully!'
+            'message' => 'Location deleted successfully!',
         ]);
     }
 
     public function render()
     {
         $query = MoroccoLocation::query()
-            ->when($this->search, function($q) {
-                $q->where('region', 'like', '%' . $this->search . '%')
-                  ->orWhere('city', 'like', '%' . $this->search . '%')
-                  ->orWhere('prefecture', 'like', '%' . $this->search . '%');
+            ->when($this->search, function ($q) {
+                $q->where('region', 'like', '%'.$this->search.'%')
+                    ->orWhere('city', 'like', '%'.$this->search.'%')
+                    ->orWhere('prefecture', 'like', '%'.$this->search.'%');
             })
-            ->when($this->regionFilter && $this->regionFilter !== 'all', function($q) {
+            ->when($this->regionFilter && $this->regionFilter !== 'all', function ($q) {
                 $q->where('region', $this->regionFilter);
             })
-            ->when($this->cityFilter && $this->cityFilter !== 'all', function($q) {
+            ->when($this->cityFilter && $this->cityFilter !== 'all', function ($q) {
                 $q->where('city', $this->cityFilter);
             })
-            ->when($this->prefectureFilter && $this->prefectureFilter !== 'all', function($q) {
+            ->when($this->prefectureFilter && $this->prefectureFilter !== 'all', function ($q) {
                 $q->where('prefecture', $this->prefectureFilter);
             });
 
-        $addresses = $query->orderBy('region')->orderBy('city')->orderBy('prefecture')->paginate(\App\Support\Params::perPage('compact', 10));
+        $addresses = $query->orderBy('region')->orderBy('city')->orderBy('prefecture')->paginate(Params::perPage('compact', 10));
 
         // Build select options
         $this->regions = MoroccoLocation::query()->select('region')->distinct()->orderBy('region')->pluck('region')->toArray();
-        $this->cities = MoroccoLocation::query()->when($this->regionFilter && $this->regionFilter !== 'all', fn($q) => $q->where('region', $this->regionFilter))->select('city')->distinct()->orderBy('city')->pluck('city')->toArray();
-        $this->prefectures = MoroccoLocation::query()->when($this->regionFilter && $this->regionFilter !== 'all', fn($q) => $q->where('region', $this->regionFilter))->when($this->cityFilter && $this->cityFilter !== 'all', fn($q) => $q->where('city', $this->cityFilter))->select('prefecture')->distinct()->orderBy('prefecture')->pluck('prefecture')->toArray();
+        $this->cities = MoroccoLocation::query()->when($this->regionFilter && $this->regionFilter !== 'all', fn ($q) => $q->where('region', $this->regionFilter))->select('city')->distinct()->orderBy('city')->pluck('city')->toArray();
+        $this->prefectures = MoroccoLocation::query()->when($this->regionFilter && $this->regionFilter !== 'all', fn ($q) => $q->where('region', $this->regionFilter))->when($this->cityFilter && $this->cityFilter !== 'all', fn ($q) => $q->where('city', $this->cityFilter))->select('prefecture')->distinct()->orderBy('prefecture')->pluck('prefecture')->toArray();
 
         return view('livewire.admin.tools.address-manager', compact('addresses'))->layout('layouts.admin', [
-                'header' => 'Manage Morocco Locations'
-            ]);
+            'header' => 'Manage Morocco Locations',
+        ]);
     }
 }
