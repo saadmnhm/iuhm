@@ -21,6 +21,7 @@ use App\Livewire\Admin\Address\AddressManager;
 use App\Livewire\Admin\Admin\CreateAdmin;
 use App\Livewire\Admin\Admin\EditAdmin;
 use App\Livewire\Admin\Admin\ShowAdmin;
+use App\Livewire\Admin\Profile\MyProfile;
 use App\Livewire\Admin\Apropos\Apropos;
 use App\Livewire\Admin\Article\ArticleForm;
 use App\Livewire\Admin\Article\ArticleManagement;
@@ -153,6 +154,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         })->name('keep-alive');
 
         Route::get('/dashboard', App\Livewire\Admin\Dashboard::class)->name('dashboard');
+        Route::get('/console/profile', MyProfile::class)->name('profile.show');
         Route::post('/address/create', [DashboardController::class, 'createAddress'])->name('address.create');
         Route::post('/address/delete/{id}', [DashboardController::class, 'DeleteAddess'])->name('address.delete');
         Route::get('/projects/{id}', ProjectsDetail::class)->name('projects.show')->where('id', '[0-9]+');
