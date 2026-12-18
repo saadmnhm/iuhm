@@ -30,8 +30,6 @@ class MyProfile extends Component
 
     public $existingAvatar;
 
-    public $currentPassword;
-
     public $newPassword;
 
     public $newPasswordConfirmation;
@@ -55,8 +53,8 @@ class MyProfile extends Component
             'email' => 'required|email|max:255|unique:users,email,'.Auth::id(),
             'phone' => 'nullable|string|max:20',
             'avatar' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:'.Params::int('documents.upload.profile_max_kb', 5120),
-            'currentPassword' => 'required_with:newPassword',
-            'newPassword' => 'nullable|min:'.Params::int('general.security.password_min_length', 6).'|confirmed',
+            'newPassword' => 'nullable|min:'.Params::int('general.security.password_min_length', 6),
+            'newPasswordConfirmation' => 'nullable|required_with:newPassword|same:newPassword',
         ];
     }
 
@@ -68,7 +66,7 @@ class MyProfile extends Component
     public function cancel(): void
     {
         $this->editing = false;
-        $this->reset(['avatar', 'currentPassword', 'newPassword', 'newPasswordConfirmation']);
+        $this->reset(['avatar', 'newPassword', 'newPasswordConfirmation']);
         $this->resetErrorBag();
     }
 
@@ -123,7 +121,7 @@ class MyProfile extends Component
         $this->email = $user->email;
         $this->phone = $user->phone ?? '';
         $this->existingAvatar = $user->avatar ?? null;
-        $this->reset(['avatar', 'currentPassword', 'newPassword', 'newPasswordConfirmation']);
+        $this->reset(['avatar', 'newPassword', 'newPasswordConfirmation']);
         $this->resetErrorBag();
 
         session()->flash('success', 'Profil mis à jour avec succès.');

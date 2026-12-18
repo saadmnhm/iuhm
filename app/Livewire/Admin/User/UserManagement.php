@@ -364,6 +364,10 @@ class UserManagement extends Component
             $rules['phone'] = 'nullable|string|max:20';
         }
 
+        if ($this->password || $this->password_confirmation) {
+            $rules['password'] = 'required|string|min:'.Params::int('general.security.password_min_length', 6).'|confirmed';
+        }
+
         $validated = $this->validate($rules);
 
         try {
@@ -404,13 +408,19 @@ class UserManagement extends Component
 
     private function updateCandidatUser(): void
     {
-        $validated = $this->validate([
+        $rules = [
             'nom' => 'required|string|max:255',
             'prenom' => 'required|string|max:255',
             'email' => 'required|email|unique:candidat,email,'.$this->editId,
             'phone' => ['required', 'string', 'regex:/^(?:\+212|0)([5-7])[0-9]{8}$/'],
             'is_active' => 'sometimes|boolean',
-        ]);
+        ];
+
+        if ($this->password || $this->password_confirmation) {
+            $rules['password'] = 'required|string|min:'.Params::int('general.security.password_min_length', 6).'|confirmed';
+        }
+
+        $validated = $this->validate($rules);
 
         try {
             $candidat = Candidat::findOrFail($this->editId);

@@ -24,6 +24,8 @@ class EditAdmin extends Component
 
     public $password;
 
+    public $password_confirmation;
+
     public $role;
 
     public $is_active;
@@ -59,8 +61,8 @@ class EditAdmin extends Component
             'is_active' => 'boolean',
         ];
 
-        if ($this->password) {
-            $rules['password'] = 'min:'.Params::int('general.security.password_min_length', 6);
+        if ($this->password || $this->password_confirmation) {
+            $rules['password'] = 'required|string|min:'.Params::int('general.security.password_min_length', 6).'|confirmed';
         }
 
         return $rules;

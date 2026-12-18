@@ -39,6 +39,8 @@ class EditCandidat extends Component
 
     public $password;
 
+    public $password_confirmation;
+
     public $is_active;
 
     public $formation_ranking;
@@ -117,8 +119,8 @@ class EditCandidat extends Component
             'ranking_feedback_note' => 'nullable|string|max:4000',
         ];
 
-        if ($this->password) {
-            $rules['password'] = 'min:'.Params::int('general.security.password_min_length', 6);
+        if ($this->password || $this->password_confirmation) {
+            $rules['password'] = 'required|string|min:'.Params::int('general.security.password_min_length', 6).'|confirmed';
         }
 
         return $rules;

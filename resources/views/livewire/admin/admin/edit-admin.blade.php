@@ -101,6 +101,12 @@
                         @error('password') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
                         <p class="mt-1 text-xs text-gray-400">Min. {{ \App\Support\Params::int('general.security.password_min_length', 6) }} caractères</p>
                     </div>
+                    <div>
+                        <label class="block text-sm font-medium text-[#04103A] mb-1.5">Confirmer le mot de passe</label>
+                        <input type="password" wire:model="password_confirmation" placeholder="••••••••" autocomplete="new-password"
+                               class="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm text-[#04103A] bg-white focus:border-[#648454] focus:ring-2 focus:ring-[#648454]/20 outline-none transition">
+                        @error('password_confirmation') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
                 </div>
             </div>
 

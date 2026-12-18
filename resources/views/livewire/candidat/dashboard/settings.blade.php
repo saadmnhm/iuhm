@@ -234,12 +234,6 @@
             </div>
             <div class="flex flex-col gap-4" style="max-width: 480px;">
                 <div>
-                    <label class="block text-sm text-gray-500 mb-1">{{ $tr('Mot de passe actuel', 'كلمة المرور الحالية') }} <span class="text-red-500">*</span></label>
-                    <input type="password" wire:model="current_password" placeholder="{{ $tr('Mot de passe actuel', 'كلمة المرور الحالية') }}"
-                        class="w-full iuhm_input rounded-xl @error('current_password') ring-2 ring-red-300 @enderror">
-                    @error('current_password') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
-                </div>
-                <div>
                     <label class="block text-sm text-gray-500 mb-1">{{ $tr('Nouveau mot de passe', 'كلمة المرور الجديدة') }} <span class="text-red-500">*</span></label>
                     <input type="password" wire:model="new_password" placeholder="{{ $tr('Nouveau mot de passe', 'كلمة المرور الجديدة') }}"
                         class="w-full iuhm_input rounded-xl @error('new_password') ring-2 ring-red-300 @enderror">
@@ -248,7 +242,8 @@
                 <div>
                     <label class="block text-sm text-gray-500 mb-1">{{ $tr('Confirmer le nouveau mot de passe', 'تأكيد كلمة المرور الجديدة') }} <span class="text-red-500">*</span></label>
                     <input type="password" wire:model="new_password_confirmation" placeholder="{{ $tr('Confirmer le mot de passe', 'تأكيد كلمة المرور') }}"
-                        class="w-full iuhm_input rounded-xl">
+                        class="w-full iuhm_input rounded-xl @error('new_password_confirmation') ring-2 ring-red-300 @enderror">
+                    @error('new_password_confirmation') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                 </div>
                 <div class="mt-2">
                     <button type="submit"

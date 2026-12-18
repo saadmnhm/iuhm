@@ -67,8 +67,6 @@ class Settings extends Component
     public $new_cin_document;
 
     // Password Change
-    public $current_password;
-
     public $new_password;
 
     public $new_password_confirmation;
@@ -314,16 +312,9 @@ class Settings extends Component
     public function updatePassword()
     {
         $this->validate([
-            'current_password' => 'required',
-            'new_password' => 'required|min:'.Params::int('general.security.password_min_length', 6).'|confirmed',
+            'new_password' => 'required|min:'.Params::int('general.security.password_min_length', 6),
+            'new_password_confirmation' => 'required_with:new_password|same:new_password',
         ]);
-
-        // Check if current password is correct
-        if (! Hash::check($this->current_password, $this->candidat->password)) {
-            $this->addError('current_password', 'The current password is incorrect.');
-
-            return;
-        }
 
         // Update password
         $this->candidat->update([
@@ -331,7 +322,6 @@ class Settings extends Component
         ]);
 
         // Clear password fields
-        $this->current_password = '';
         $this->new_password = '';
         $this->new_password_confirmation = '';
 

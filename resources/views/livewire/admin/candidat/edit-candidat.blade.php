@@ -54,10 +54,16 @@
                     @error('address') <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span> @enderror
                 </div>
 
-                <div class="md:col-span-2">
+                <div>
                     <label for="password" class="block text-sm font-medium text-gray-700 mb-2">Nouveau mot de passe <span class="text-gray-400 text-xs">(laisser vide pour conserver)</span></label>
-                    <input wire:model="password" type="password" id="password" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                    <input wire:model="password" type="password" id="password" autocomplete="new-password" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
                     @error('password') <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span> @enderror
+                </div>
+
+                <div>
+                    <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-2">Confirmer le mot de passe</label>
+                    <input wire:model="password_confirmation" type="password" id="password_confirmation" autocomplete="new-password" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                    @error('password_confirmation') <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span> @enderror
                 </div>
 
                 <div class="md:col-span-2 border-t border-gray-100 pt-4">
